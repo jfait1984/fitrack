@@ -1103,6 +1103,18 @@ dialog h3 {
 .estimates thead th {font-size:11px}
 .estimates input {letter-spacing:-.5px}
 }
+.workoutGroup h4 {margin:0;padding:14px 20px;background:#ffffff06}
+.workoutGroup h4 small {margin-left:auto}
+.workoutGroup .saved {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.workoutGroup .saved p {margin:6px 0 0}
+.progressForm summary {display:flex;align-items:center;gap:8px;padding:13px;border:1px solid #54466e;background:#282238;border-radius:10px;color:#dbc9ff;font-weight:600;cursor:pointer}
+.progressForm summary::-webkit-details-marker {display:none}
+.progressForm summary::after {content:"＋";margin-left:auto;font-size:19px;line-height:1}
+.progressForm[open] summary::after {content:"−"}
+.weightSteps {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.weightSteps button[aria-pressed=true] {background:var(--c0);color:#14141c}
+.formClip {max-width:560px;margin:14px auto;font-size:13px;text-align:right}
+.formClip iframe {display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:12px;background:#09090f;margin-bottom:8px}
 </style>
   <header>
     <div class="wrap flex">
@@ -1767,14 +1779,7 @@ function buildView() {
  }</section></div>
  <div><section><div class="head flex"><h3>Saved workouts</h3><small>${saved.length}</small></div>
  ${
-   saved
-     .map(
-       (
-         x,
-       ) => `<div class=saved><b class=flex>${icon(marks[x.type])}${esc(x.label)}</b><p>${kinds[x.type]} · ${x.type === 0 ? lifts(x.id).length + " exercises · " : ""}${fmt(workoutCost(x))} cal · ${scheduled(x).join(", ") || "Unassigned"}</p>
- <div class=flex><button onclick="chooseKind(${x.type},${x.id})">Edit</button><button aria-label="Delete workout" onclick="removeWorkout(${x.id})">${icon("x")}</button></div></div>`,
-     )
-     .join("") || "<p>Save a workout here, then choose the days it repeats.</p>"
+   groupedWorkouts(saved) || "<p>Save a workout here, then choose the days it repeats.</p>"
  }</section>
  </div></div>`;
   const menu = $("#typeMenu");
@@ -1814,9 +1819,9 @@ function addMovement(e = {}) {
   el.dataset.id = e.id || uid();
   el.innerHTML = `<div class=flex><b>Exercise</b><button type=button aria-label="Remove exercise" onclick="dirty=true;this.closest('fieldset').remove()">${icon("x")}</button></div>
  ${field("exercise", "Name", e.name, "text", "required")}
- <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("weight", "Weight · lb", e.weight ?? "0", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
+ <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("weight", "Planned lb", e.weight ?? "0", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
  <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
- <details><summary>Progression & form</summary>${field("ladder", "Weight progression", e.ladder)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details>`;
+ <details class=progressForm><summary>Progression &amp; form</summary>${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
   $("#movements").append(el);
 }
 function saveWorkout(ev) {
@@ -1943,6 +1948,60 @@ function removeWorkout(id) {
   if (editing === id) editing = 0;
   save(changes);
 }
+
+function groupedWorkouts(saved) {
+  const firstDay = w => days.indexOf(scheduled(w)[0] ?? "") === -1 ? 7 : days.indexOf(scheduled(w)[0]);
+  return kinds.map((kind,type) => {
+    const items = saved.filter(w => w.type === type)
+      .sort((a,b) => firstDay(a)-firstDay(b) || a.label.localeCompare(b.label));
+    if (!items.length) return "";
+    return `<div class=workoutGroup><h4 class=flex style="color:var(--c${[0,1,2,4,3][type]})">${icon(marks[type])}${kind}<small>${items.length}</small></h4>
+      ${items.map(w=>`<div class=saved><div><b>${esc(w.label)}</b><p>${scheduled(w).join(", ") || "Unassigned"} · ${type===0 ? lifts(w.id).length+" exercises · " : ""}${fmt(workoutCost(w))} cal</p></div>
+      <div class=flex><button onclick="chooseKind(${type},${w.id})">Edit</button><button aria-label="Delete workout" onclick="removeWorkout(${w.id})">${icon("x")}</button></div></div>`).join("")}</div>`;
+  }).join("");
+}
+
+function videoEmbed(value) {
+  try {
+    const u = new URL(value);
+    if (!/^https?:$/.test(u.protocol)) return "";
+    const host = u.hostname.replace(/^www\./,"");
+    const [,path,part] = u.pathname.split("/");
+    let id;
+    if (host === "youtu.be") id = path;
+    else if (/^((m|music)\.)?youtube(-nocookie)?\.com$/.test(host)) {
+      if (path === "watch") id = u.searchParams.get("v");
+      if (["shorts","embed","live","v"].includes(path)) id = part;
+    }
+    if (!/^[\w-]{11}$/.test(id || "")) return "";
+    const time = u.searchParams.get("t") || u.searchParams.get("start") || u.hash.slice(3);
+    const match = /^(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?$/.exec(time);
+    const seconds = match ? (+match[1]||0)*3600+(+match[2]||0)*60+(+match[3]||0) : 0;
+    return `<div class=formClip><iframe loading="lazy" title="Exercise form video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen src="https://www.youtube-nocookie.com/embed/${id}${seconds ? "?start="+seconds : ""}"></iframe><a target="_blank" rel="noopener" href="${esc(u.href)}">Open on YouTube ↗</a></div>`;
+  } catch { return ""; }
+}
+function weightGuide(e) {
+  return field("ladder","Weight progression · lb",e.ladder,"text",'placeholder="40, 45, 50, 52.5, 55"') +
+    `<small>Separate weights with commas, lightest to heaviest. Tap a weight to set it as planned. Add * in Planned lb to try it next time (e.g. 52.5*).</small>
+    <div class=weightSteps>${weightButtons(e.ladder,e.weight)}</div>`;
+}
+function weightButtons(ladder,weight) {
+  return String(ladder||"").split(",").map(v=>v.trim()).filter(v=>/^\d+(\.\d+)?$/.test(v))
+    .map(v=>`<button type=button aria-pressed="${parseFloat(weight)===Number(v)}" onclick="pickWeight(this)">${v} lb</button>`).join("");
+}
+function pickWeight(btn) {
+  const input=btn.closest("fieldset,form").querySelector("[name=weight]");
+  input.value=btn.textContent.split(" ")[0];
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+}
+document.addEventListener("input",event=>{
+  const input=event.target;
+  if (!["video","weight","ladder"].includes(input.name)) return;
+  const root=input.closest("fieldset,form");
+  if (!root?.querySelector(".weightSteps")) return;
+  if (input.name==="video") root.querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
+  else root.querySelector(".weightSteps").innerHTML=weightButtons(root.querySelector("[name=ladder]").value,root.querySelector("[name=weight]").value);
+});
 </script>
   <script>const field = (name, label, v = "", type = "text", extra = "") =>
   `<label>${label}<input name="${name}" type="${type}" value="${esc(v)}" ${type === "number" ? "required min=0 step=any" : ""} ${extra}></label>`;
@@ -2033,11 +2092,11 @@ function edit(id) {
     e.name || "New exercise",
     `${id !== undefined ? `<p>${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb · ${esc(e.reps)} ${esc(e.note)}</p><a target=_blank rel=noopener href="${esc(video)}">${icon("circle-play")} ${e.video ? "Watch form video" : "Find form video"}</a>` : ""}
 ${!bank && id !== undefined ? `<div class=pair>${number("actual", "Weight · lb", l?.weight ?? parseFloat(e.weight))}${field("done", e.range.endsWith("s") ? "Seconds by set" : "Reps by set", l?.reps ?? e.reps.match(/\d+/g)?.join("-"), "text", 'placeholder="8-8-7"')}</div><button class=primary value=log>${l ? "Update" : "Log"} workout · ${key(date)}</button>` : ""}
-<details ${bank || id === undefined ? "open" : ""}><summary>Exercise & progression</summary>
+<div class=clipSlot>${videoEmbed(e.video)}</div><details class=progressForm ${bank || id === undefined ? "open" : ""}><summary>Exercise & progression</summary>
 ${field("name", "Exercise", e.name, "text", "required")}
 <div class=pair>${field("sets", "Sets", e.sets, "number", "max=50")}${field("range", "Range", e.range, "text", "required")}${field("weight", "Planned lb", e.weight, "text", "required")}${field("reps", "Reps / seconds", e.reps, "text", "required")}</div>
 <p>* Try next time · &lt; Hold one week · ? Consider replacing · 0 lb = bodyweight</p>
-${field("ladder", "Weight progression (lb)", e.ladder)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
+${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
 <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
 <label>Weightlifting workout<select name=workout><option value="0">Exercise Bank</option>${workouts()
       .filter((w) => w.type === 0)
