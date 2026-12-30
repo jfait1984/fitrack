@@ -1224,8 +1224,12 @@ const seed = `0 0 4 6-8 7-7-6-7< 80 60,65,70,75,80
   modal = $("dialog");
 const url = "https://ysdazaeaquqmbtginkbo.supabase.co",
   api = "sb_publishable_9OD9gZo8I2laruAr2KdO3w_OVPEQI8G";
+// Keep existing standalone FiTrack accounts separate.
+const sharedLogin = location.origin === "https://jfait1984.github.io" &&
+  !localStorage.getItem("fitrack-auth");
+const authKey = sharedLogin ? "nutrition-auth-v1" : "fitrack-auth";
 const client = supabase.createClient(url, api, {
-  auth: { storageKey: "fitrack-auth", detectSessionInUrl: false },
+  auth: { storageKey: authKey, detectSessionInUrl: false },
 });
 const days = "Sun Mon Tue Wed Thu Fri Sat".split(" "),
   phases = ["Bulk", "Cut", "Maintenance"],
@@ -2014,7 +2018,7 @@ function account() {
   if (user) {
     popup(
       "Cloud sync",
-      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out</button>
+      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out${sharedLogin ? " of both apps" : ""}</button>
 <h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEcnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBleGlzdGluZyBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMgYW5kIHNhdmUuIEFzc2lnbiBkYXlzIHJlcGVhdHMgdGhlIHdvcmtvdXQgb24gc2VsZWN0ZWQgd2Vla2RheXMuIEVhY2ggd2Vla2RheSBjYW4gaGF2ZSBvbmUgd29ya291dCBwZXIgY2F0ZWdvcnkuIFNlbGVjdCBhIGRheSBpbiBXb3Jrb3V0cyBhbmQgY2xpY2sgQXNzaWduIHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkFjdGl2aXR5IHN0YXJ0cyB3aXRoIGVzdGltYXRlcy4gRW50ZXIgQXBwbGUgV2F0Y2ggbWlsZXMgKGRlZmF1bHQgNzUgY2Fsb3JpZXMgcGVyIG1pbGUsIGFkanVzdGFibGUgZm9yIGFsbCB3YWxrcyB1bmRlciBXb3Jrb3V0cyDihpIgRWRpdCByYXRlKSwgYmFza2V0YmFsbCBtaW51dGVzLCBsaWZ0aW5nIGNhbCBhbmQgTkVBVC4gRW5lcmd5IGNvbXBhcmVzIGFsbCBwaGFzZXMuIENob29zZSBVc2UgdG8gY2hhbmdlIHRoZSBhY3RpdmUgcGhhc2UuIEludGFrZSBvdmVycmlkZXMgYXBwbHkgcGVyIGRhdGUgYW5kIHBoYXNlLiBCdWRnZXQgZGVmYXVsdHMgYXBwbHkgYWNyb3NzIHdlZWtzLgoKIyMgaVBob25lIHdpZGdldAoKMS4gU2lnbiBpbiBhbmQgdGFwIFN5bmNlZCDihpIgR2VuZXJhdGUga2V5LiBDb3B5IGl0IHByaXZhdGVseS4gUmVwbGFjZW1lbnQgaW52YWxpZGF0ZXMgdGhlIHByZXZpb3VzIGtleS4KMi4gRG93bmxvYWQgW0ZpVHJhY2suanNdKC4vRmlUcmFjay5qcykgYW5kIG9wZW4gaXQgaW4gU2NyaXB0YWJsZSwgb3IgcGFzdGUgaXRzIGNvbnRlbnRzIGludG8gYSBuZXcgc2NyaXB0IG5hbWVkIEZpVHJhY2suIFJ1biBvbmNlIGFuZCBwYXN0ZSB0aGUga2V5LiBTY3JpcHRhYmxlIHN0b3JlcyBpdCBpbiBLZXljaGFpbi4KMy4gQWRkIGEgbWVkaXVtIFNjcmlwdGFibGUgSG9tZSBTY3JlZW4gd2lkZ2V0LiBFZGl0IFdpZGdldCDihpIgU2NyaXB0IOKGkiBGaVRyYWNrLiBUYXAgdG8gb3BlbiB0aGUgYXBwLiBpT1MgY29udHJvbHMgcmVmcmVzaCB0aW1pbmcuCgojIyBBcHBsZSBXYXRjaAoKQ3JlYXRlIGEgc2hvcnRjdXQgbmFtZWQgRmlUcmFjayBpbiBTaG9ydGN1dHMgb24gaVBob25lLiBJbiBEZXRhaWxzIGVuYWJsZSBTaG93IG9uIEFwcGxlIFdhdGNoLiBVc2UgdGhlIHNhbWUgZGV2aWNlIGtleSBhcyB0aGUgd2lkZ2V0LiBLZWVwIHRoaXMgc2hvcnRjdXQgcHJpdmF0ZS4KCjEuIEZvcm1hdCBDdXJyZW50IERhdGUgd2l0aCBjdXN0b20gZm9ybWF0IGB5eXl5LU1NLWRkYC4KMi4gQWRkIEdldCBDb250ZW50cyBvZiBVUkwgZm9yIGBodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeWAgd2l0aCBtZXRob2QgUE9TVC4KMy4gU2V0IGhlYWRlciBgYXBpa2V5YCB0byBgc2JfcHVibGlzaGFibGVfOU9EOWdabzhJMmxhcnVBcjJLZE8zd19PVlBFUUk4R2AuCjQuIENob29zZSBKU09OIHJlcXVlc3QgYm9keS4gQWRkIHRleHQgZmllbGQgYHRva2VuYCB3aXRoIHRoZSBwcml2YXRlIGRldmljZSBrZXkgYW5kIHRleHQgZmllbGQgYGRheWAgd2l0aCB0aGUgRm9ybWF0dGVkIERhdGUgdmFyaWFibGUuCjUuIEFkZCBTaG93IFJlc3VsdCB3aXRoIENvbnRlbnRzIG9mIFVSTC4gUnVuIG9uIGlQaG9uZSBvbmNlIHRvIGFsbG93IGFjY2VzcywgdGhlbiBsYXVuY2ggZnJvbSBXYXRjaCBTaG9ydGN1dHMuCgpEZXZpY2UgYWNjZXNzIGlzIHJlYWQtb25seS4gT3BlbiB0aGUgd2ViIGFwcCBhbmQgc3luYyBpZiB0aGUgc3VtbWFyeSBpcyBtaXNzaW5nLiBFYWNoIHNhdmUgcHJlcGFyZXMgc3VtbWFyaWVzIGZyb20gc2V2ZW4gZGF5cyBhZ28gdGhyb3VnaCBmb3VydGVlbiBkYXlzIGFoZWFkLiBVc2UgUmV2b2tlIHRvIGRpc2FibGUgYm90aCBkZXZpY2VzLgoKIyMgRGV2ZWxvcG1lbnQKClN0YXRpYyBHaXRIdWIgUGFnZXMgc2l0ZSwgbWFpbiBicmFuY2gsIHJvb3QgZm9sZGVyLiBSdW4gYHB5dGhvbjMgLW0gaHR0cC5zZXJ2ZXIgODcyMmAgbG9jYWxseS4gc2NoZW1hLnNxbCBkb2N1bWVudHMgdGhlIGFscmVhZHkgYXBwbGllZCBtaWdyYXRpb24uIE5ldmVyIGluY2x1ZGUgYSBzZWNyZXQgb3Igc2VydmljZSByb2xlIGtleSBpbiB0aGUgY2xpZW50LiBTdXBhYmFzZSBKUyBhbmQgTHVjaWRlIGljb25zIGhhdmUgbGljZW5zZXMgYWxvbmdzaWRlIHRoZSBhcHAuCg==" download="FiTrack.txt">Setup guide</a></p>`,
       async (_, action) => {
         if (action === "refresh") {
@@ -2024,6 +2028,7 @@ function account() {
         if (action === "out") {
           if (busy || Object.keys(pending).length)
             throw Error("Sync before signing out.");
+          if (sharedLogin && !confirm("Sign out of FiTrack and NuTrack in this browser?")) return;
           const { error } = await client.auth.signOut({ scope: "local" });
           if (error) throw error;
           localStorage.removeItem("fitrack-" + user.id);
@@ -2067,7 +2072,7 @@ function account() {
   } else
     popup(
       "Sync FiTrack",
-      `<p>Sign in on each device with the same account. Guest entries stay here unless you import them.</p>${field("email", "Email", "", "email", "required")}${field("password", "Password", "", "password", "required")}<button class=primary value=in>Sign in</button> <button value=new>Create account</button>`,
+      `<p>${sharedLogin ? "FiTrack shares your NuTrack sign-in in this browser." : "Sign in on each device with the same account."} Guest entries stay here unless you import them.</p>${field("email", "Email", "", "email", "required")}${field("password", "Password", "", "password", "required")}<button class=primary value=in>Sign in</button> <button value=new>Create account</button>`,
       async (v, a) => {
         let { error, data } =
           await client.auth[a === "new" ? "signUp" : "signInWithPassword"](v);
@@ -2081,6 +2086,16 @@ function account() {
 }
 async function init() {
   user = (await client.auth.getSession()).data.session?.user;
+  client.auth.onAuthStateChange((event, session) => {
+    if (session?.user?.id !== user?.id) location.reload();
+  });
+  addEventListener("storage", event => {
+    if (event.key === authKey || event.key === null) {
+      client.auth.getSession().then(({data}) => {
+        if (data.session?.user?.id !== user?.id) location.reload();
+      });
+    }
+  });
   ({ state = {}, pending = {} } = JSON.parse(
     localStorage.getItem("fitrack-" + (user?.id || "guest")) || "{}",
   ));
