@@ -1066,6 +1066,43 @@ dialog h3 {
 .completion input {width:23px;height:23px;margin:0;accent-color:var(--c0);cursor:pointer}
 .workoutLine:has(:checked) .dayWorkout small:first-child {color:#88dfba}
 .workoutLine .dayWorkout {flex:1}
+.repeatDays {display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 18px}
+.repeatDays label {display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1px solid var(--line);border-radius:10px;min-height:46px;margin:0;font-size:13px}
+.repeatDays input {width:16px;height:16px;margin:0;accent-color:var(--c0)}
+.repeatDays label:has(:checked) {color:var(--c0);background:#2b243f;border-color:var(--c0)}
+@media(max-width:740px){.repeatDays {grid-template-columns:repeat(4,1fr)}}
+.estimates table {width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;text-align:right;margin:18px 0}
+.estimates th,.estimates td {padding:8px 5px;border-bottom:1px solid var(--line)}
+.estimates th:first-child {width:14%;text-align:left}
+.estimates thead {font-size:14px;color:#bcbace}
+.estimates input {margin:0;width:100%;min-width:0;padding:9px;text-align:right;font-size:16px;appearance:textfield}
+.estimates input::-webkit-inner-spin-button,.estimates input::-webkit-outer-spin-button {appearance:none}
+.estimates input:focus {outline:2px solid var(--c0)}
+.estimates tfoot {color:var(--c0);background:#282339;font-weight:700}
+.estimates tfoot > tr > * {padding-block:15px}
+.estimates .flex:last-child {justify-content:space-between;flex-wrap:wrap}
+@media(max-width:600px){
+ section.estimates {padding:12px 7px}
+ .estimates th,.estimates td {padding:7px 2px;font-size:12px}
+ .estimates input {padding:10px 2px;text-align:center}
+ .estimates td,.estimates th {text-align:center}
+ .estimates .tabs button {padding-inline:6px}
+}
+.estimateScroll {overflow-x:auto}
+.estimates table {min-width:410px}
+.estimates th:first-child {width:10%}
+.estimates th:last-child {width:19%}
+.estimates thead th {vertical-align:bottom;line-height:1.4}
+.estimates tbody td:nth-child(4) {color:var(--c1);font-weight:600}
+.rateFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.levels {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.levels button {font-size:13px;padding:8px}
+@media(max-width:600px){
+.estimates table {min-width:338px}
+.estimates th:last-child {width:17%}
+.estimates thead th {font-size:11px}
+.estimates input {letter-spacing:-.5px}
+}
 </style>
   <header>
     <div class="wrap flex">
@@ -1296,10 +1333,14 @@ function historic(dt) {
 }
 const defaultWalkRate = 75;
 const walkRate = () => state.walkRate ?? defaultWalkRate;
+const courtRate = () => state.courtRate ?? 5;
+const courtCalories = minutes => Math.round(minutes * courtRate());
+const dailyNeat = () => state.dailyNeat ?? 300;
+const plannedNeat = w => state.dailyNeat ?? w?.neat ?? 300;
 const walkingCalories = (miles) => Math.round(miles * walkRate());
 function energy(dt, p = state.phase ?? 0) {
   const d = dt.getDay(),
-    [rest, intake] = state["budget:" + p] || defaults[p];
+    [, rest, intake] = estimates(p,d);
   let a = {
     lift: 0, miles: 0, ball: 0, other: 0, neat: 0,
     rest,
@@ -1308,7 +1349,7 @@ function energy(dt, p = state.phase ?? 0) {
   };
   a.intake = state["food:" + p + ":" + key(dt)] ?? intake;
   a.walk = walkingCalories(a.miles);
-  a.active = a.lift + a.walk + a.ball * 5 + a.neat + a.other;
+  a.active = a.lift + a.walk + courtCalories(a.ball) + a.neat + a.other;
   a.total = a.active + a.rest;
   a.balance = a.intake - a.total;
   return a;
@@ -1341,15 +1382,12 @@ function summary(dt) {
     fmt(a.active) + " active cal · " + signed(a.balance) + " net",
   ].join("\n");
 }
-let energyWeek = true,
-  workoutWeek = false;
+let workoutWeek = false;
 function selectWeek() {
   if (tab === 0) workoutWeek = true;
-  else energyWeek = true;
   render();
 }
 function selectDay(offset) {
-  if (tab === 3) energyWeek = false;
   if (tab === 0) workoutWeek = false;
   move(offset);
 }
@@ -1411,7 +1449,7 @@ function render() {
     a = energy(date),
     es = list(d),
     count = es.filter((e) => logged(e)).length;
-  const overview = tab === 0 ? workoutWeek : tab === 3 && energyWeek;
+  const overview = workoutWeek;
   const span = overview
     ? new Intl.DateTimeFormat("en-US", {
         month: "short",
@@ -1427,7 +1465,8 @@ function render() {
     return;
   }
   if (tab === 3) {
-    main.innerHTML = calendar + budget(week);
+    main.innerHTML = budget();
+    updateEstimates();
     return;
   }
   const top = calendar + dailyEnergy(a);
@@ -1465,7 +1504,7 @@ ${
     .map((i) => {
       const w = dailyWorkout(i, date),
         done = entry[fields[i]] != null && (entry[fields[i]] > 0 || !!entry["done" + i]),
-        value = done ? [a.lift, a.walk, a.ball * 5, a.other, a.neat][i] : workoutCost(w);
+        value = done ? [a.lift, a.walk, courtCalories(a.ball), a.other, a.neat][i] : workoutCost(w);
       const info = [
         w?.duration ? w.duration + " min" : "",
         (done ? a.miles : w?.miles) + " mi",
@@ -1479,7 +1518,7 @@ ${
     })
     .join("") || "<p>No workouts for this day.</p>"
 }
-<div class="flex head" style="flex-wrap:wrap"><button class=tag onclick="editWalkRate()">Walking · ${walkRate()} cal/mi · Edit rate</button>${es.length ? '<button class=primary onclick="startLift()">View lifts</button>' : ""}</div></section>
+<div class="flex head" style="flex-wrap:wrap">${es.length ? '<button class=primary onclick="startLift()">View lifts</button>' : ""}</div></section>
 ${es.length ? `<section><div class="flex head"><h3>Exercises</h3><small>${count} / ${es.length} done</small><button onclick="edit()" aria-label="Add exercise">${icon("plus")}</button></div>${es.map(row).join("")}</section>` : ""}
 ${
   historic(date).length
@@ -1505,7 +1544,7 @@ function row(e) {
 const weekdayGoal = (d) => state["activeGoal:" + d] ?? state.activeGoal;
 function dailyEnergy(a) {
   const goal = weekdayGoal(date.getDay());
-  const values = [a.lift, a.walk, a.ball * 5, a.neat, a.other];
+  const values = [a.lift, a.walk, courtCalories(a.ball), a.neat, a.other];
   const total = values.reduce((sum, v) => sum + v, 0);
   const left = goal - Math.round(total);
   const status =
@@ -1514,7 +1553,7 @@ function dailyEnergy(a) {
       : left === 0
         ? "Target met"
         : fmt(-left) + " cal over";
-  return `<section class=energyHero><div class="flex head"><h3>Daily Energy${workoutWeek?`<small>${date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</small>`:""}</h3><button class=tag onclick="go(3)">${phases[state.phase ?? 0]} ${icon("chevron-right")}</button></div>
+  return `<section class=energyHero><div class="flex head"><h3>Daily Energy${workoutWeek?`<small>${date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</small>`:""}</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
 <div class=chart><div class=ring style="background:${ringPaint(ringSegments(a,goal))}">
 <div><strong>${fmt(total)}</strong><small>${goal ? "of " + fmt(goal) + " cal" : "Active cal"}</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
@@ -1523,23 +1562,61 @@ ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` 
 <div class=energyTotals><div class=stats>${["Resting", "Total burn", "Intake"].map((t, i) => `<span>${t}<b>${fmt([a.rest, a.total, a.intake][i])}</b></span>`).join("")}</div>
 <div class="flex balance">Estimated ${a.balance < 0 ? "deficit" : "surplus"}<b>${signed(a.balance)} cal</b></div></div></section>`;
 }
-function budget(week) {
-  let rows = (energyWeek ? week : [date]).map((dt) => ({
-      ...energy(dt, phase),
-      day: dt.getDay(),
-    })),
-    avg = (k) => rows.reduce((s, a) => s + a[k], 0) / rows.length;
-  return `<section class=pad><h3>Energy estimates</h3><div class="flex tabs">${phases.map((p, i) => `<button onclick="phase=${i};render()" class="${i === phase ? "chosen" : ""}">${p}</button>`).join("")}</div>
-<h2>${signed(avg("balance"))} cal${energyWeek ? " / day" : ""}</h2><p>${energyWeek ? "Weekly average" : "Daily net"} · ${fmt(avg("active"))} active + ${fmt(avg("rest"))} resting cal</p>
-<div class=table><b>Day</b><b>Active</b><b>Resting</b><b>Intake</b><b>Net</b>
-${rows.map((a) => `<button onclick="move(${a.day - date.getDay()});activity(${phase})">${days[a.day]}</button><span>${fmt(a.active)}</span><span>${fmt(a.rest)}</span><span>${fmt(a.intake)}</span><b>${signed(a.balance)}</b>`).join("")}</div>
-${energyWeek ? "<p>Choose a day in the table to edit activity and intake. Activity applies across phases.</p>" : `<div class="breakdown">${[rows[0].lift, rows[0].walk, rows[0].ball * 5, rows[0].other, rows[0].neat].map((value, i) => `<div class=flex><em style="background:var(--c${[0, 1, 2, 4, 3][i]})"></em>${kinds[i]}<b>${fmt(value)} cal</b></div>`).join("")}</div><button class=editDay onclick="activity(phase)">${icon("pencil")} Edit activity and intake</button>`}
-<div class=flex><button onclick="targets()">Edit targets</button><button class=primary onclick="save({phase});go(0)">Use ${phases[phase]}</button></div></section>`;
+function estimates(p,d) {
+  const [rest,intake] = state["budget:"+p] || defaults[p];
+  const lift = [350,0,300,325,300,300,0][d];
+  const active = lift + walkingCalories(lift ? 4 : 5) + courtCalories(15) + dailyNeat();
+  return [active,rest,intake].map(
+    (value,c) => state[`estimate:${p}:${d}:${c}`] ?? value
+  );
 }
-
+function budget() {
+  const columns = ["Active","Resting","Intake"];
+  return `<section class="pad estimates"><div class="flex head"><h3>Energy estimates</h3><small>cal / day</small></div>
+  <div class="flex tabs">${phases.map((p,i)=>`<button onclick="phase=${i};render()" aria-pressed="${i===phase}" class="${i===phase?'chosen':''}">${p}</button>`).join("")}</div>
+  <div class=estimateScroll><table oninput="updateEstimates()" onchange="commitEstimate(event.target)" onkeydown="if(event.key==='Enter')event.target.blur()">
+  <thead><tr><th>📅<br>Day</th><th>🔥<br>Active</th><th>🌙<br>Resting</th><th>⌚<br>TDEE</th><th>🍽️<br>Intake</th><th>⚖️<br>Surplus+/<wbr>Deficit-</th></tr></thead>
+  <tbody>${days.map((day,d)=>`<tr><th scope=row>${day}</th>${estimates(phase,d).map((v,c)=>`${c===2?"<td></td>":""}<td><input aria-label="${day} ${columns[c]}" type=number inputmode=numeric min=0 step=1 required value="${v}" data-key="estimate:${phase}:${d}:${c}" onfocus="this.select()"></td>`).join("")}<td></td></tr>`).join("")}</tbody>
+  <tfoot><tr><th scope=row>Avg</th><td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>
+  <div class=flex><small>TDEE = active + resting · Surplus+/Deficit- = intake − TDEE</small></div></section>
+  <section class="pad rates"><h3>Global activity settings</h3>
+  <form onsubmit="saveRates(event)">
+    <div class=rateFields>
+    <label>🚶 Walking · cal/mi<input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
+    <label>🏀 Basketball · cal/min<input required type=number min=0.01 step=any inputmode=decimal name=courtRate value="${courtRate()}"></label>
+    <label>⚡ NEAT · cal/day<input required type=number min=0 step=1 inputmode=numeric name=dailyNeat value="${dailyNeat()}"></label>
+    </div>
+    <div class=levels>${["Low","Baseline","High","Very high"].map((name,i)=>`<button type=button onclick="this.form.elements.dailyNeat.value=${275+25*i}">${name} · ${275+25*i}</button>`).join("")}</div>
+    <p>Walking and basketball rates recalculate past and future activity. NEAT applies to planned workouts when you check them off. Completed NEAT stays unchanged.</p>
+    <p>All three settings update the weekly estimates across phases. Manually edited Active values stay fixed.</p>
+    <button class=primary>Save settings</button> <small id=rateStatus role=status></small>
+  </form></section>`;
+}
+function updateEstimates() {
+  const table = $(".estimates table"), sums = [0,0,0,0,0];
+  for (const row of table.tBodies[0].rows) {
+    const values = Array.from(row.querySelectorAll("input"), input =>
+      input.validity.valid ? input.valueAsNumber : +input.defaultValue);
+    values.push(values[2]-values[0]-values[1]);
+    values.splice(2,0,values[0]+values[1]);
+    row.cells[3].textContent = fmt(values[2]);
+    row.cells[5].textContent = signed(values[4]);
+    values.forEach((n,i)=>sums[i]+=n);
+  }
+  sums.forEach((n,i)=>table.tFoot.rows[0].cells[i+1].textContent =
+    (i===4 ? signed : fmt)(Math.round(n/7)));
+}
+function commitEstimate(input) {
+  if (!input.validity.valid) input.value = input.defaultValue;
+  else {
+    input.defaultValue = input.value;
+    save({[input.dataset.key]:input.valueAsNumber},false);
+  }
+  updateEstimates();
+}
 function ringSegments(a, goal) {
   const scale = Math.max(goal || 0, a.active, 1);
-  return [a.lift, a.walk, a.ball * 5, a.neat, a.other].map(v => 360*v/scale);
+  return [a.lift, a.walk, courtCalories(a.ball), a.neat, a.other].map(v => 360*v/scale);
 }
 function ringPaint(segments) {
   let sum = 0;
@@ -1599,6 +1676,13 @@ function celebrateGoal() {
   }
   setTimeout(()=>layer.remove(),2400);
 }
+
+function saveRates(event) {
+  event.preventDefault();
+  const changes = Object.fromEntries(Array.from(new FormData(event.target), ([k,v])=>[k,Number(v)]));
+  save(changes);
+  $("#rateStatus").textContent = "Settings saved";
+}
 </script>
   <script>const kinds = ["Weightlifting", "Walking", "Basketball", "Other", "NEAT"];
 const marks = ["dumbbell", "footprints", "ball", "activity", "flame"];
@@ -1619,7 +1703,7 @@ const scheduled = (w) =>
 const uid = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
 function workoutCost(w) {
   return (
-    [w.lift, walkingCalories(w.miles), w.ball * 5, w.other, w.neat][w.type] || 0
+    [w.lift, walkingCalories(w.miles), courtCalories(w.ball), w.other, plannedNeat(w)][w.type] || 0
   );
 }
 let category = null,
@@ -1660,11 +1744,16 @@ function buildView() {
      num("duration", "Minutes") + num("lift", "Active cal"),
      num("miles", "Apple Watch distance · mi") +
        `<p>${walkRate()} cal per mile</p>`,
-     num("ball", "Minutes played"),
+     num("ball", "Minutes played") + `<p>${courtRate()} cal per minute</p>`,
      num("duration", "Minutes") + num("other", "Active cal"),
-     num("neat", "Daily NEAT · cal"),
+     `<p>${plannedNeat(w)} cal/day · Set in Energy</p>`,
    ][type]
  }</div>
+ <div role=group aria-label="Repeat weekly">
+ <small>Repeat weekly</small>
+ <div class=repeatDays>${days.map((day,d) =>
+   `<label><input type=checkbox name="repeat${d}" ${assigned(type,d)?.id === editing ? "checked" : ""}>${day}</label>`
+ ).join("")}</div></div>
  <div id=estimate class="flex balance" aria-live=polite></div>
  ${
    type === 0
@@ -1683,7 +1772,7 @@ function buildView() {
        (
          x,
        ) => `<div class=saved><b class=flex>${icon(marks[x.type])}${esc(x.label)}</b><p>${kinds[x.type]} · ${x.type === 0 ? lifts(x.id).length + " exercises · " : ""}${fmt(workoutCost(x))} cal · ${scheduled(x).join(", ") || "Unassigned"}</p>
- <div class=flex><button class=tag onclick="assignWorkout(${x.id})">Assign days</button><button onclick="chooseKind(${x.type},${x.id})">Edit</button><button aria-label="Delete workout" onclick="removeWorkout(${x.id})">${icon("x")}</button></div></div>`,
+ <div class=flex><button onclick="chooseKind(${x.type},${x.id})">Edit</button><button aria-label="Delete workout" onclick="removeWorkout(${x.id})">${icon("x")}</button></div></div>`,
      )
      .join("") || "<p>Save a workout here, then choose the days it repeats.</p>"
  }</section>
@@ -1742,6 +1831,7 @@ function saveWorkout(ev) {
     label: data.get("label").trim(),
     note: data.get("note"),
   };
+  if (type === 4) w.neat = plannedNeat(state["workout:"+id]);
   const fail = (msg) => ($("#feedback").textContent = msg);
   if (!w.label) return fail("Enter a workout name.");
   for (const input of f.querySelectorAll(":scope > .pair input"))
@@ -1783,6 +1873,15 @@ function saveWorkout(ev) {
       };
     }
   }
+  const replacements = [];
+  days.forEach((day,d) => {
+    const current = assigned(type,d);
+    if (data.has("repeat"+d)) {
+      if (current && current.id !== id) replacements.push(day+" · "+current.label);
+      changes[slot(type,d)] = id;
+    } else if (current?.id === id) changes[slot(type,d)] = false;
+  });
+  if (replacements.length && !confirm("Replace these weekly workouts?\n"+replacements.join("\n"))) return;
   editing = 0;
   category = null;
   save(changes);
@@ -1790,27 +1889,6 @@ function saveWorkout(ev) {
   document
     .querySelector(".builder .saved")
     .scrollIntoView({ block: "nearest" });
-}
-function assignWorkout(id) {
-  if (!discardDraft()) return;
-  const w = state["workout:" + id];
-  popup(
-    w.label,
-    `<p>Repeat every week. Checking a day replaces its ${kinds[w.type]} workout only.</p>${days
-      .map((t, d) => {
-        const current = assigned(w.type, d);
-        return `<label class="slot flex"><input type=checkbox name="d${d}" ${current?.id === id ? "checked" : ""}>${t}<small>${esc(current?.label || "Unassigned")}</small></label>`;
-      })
-      .join("")}<button class=primary>Save days</button>`,
-    (v) => {
-      const changes = {};
-      days.forEach((_, d) => {
-        if (v["d" + d] || assigned(w.type, d)?.id === id)
-          changes[slot(w.type, d)] = v["d" + d] ? id : false;
-      });
-      save(changes);
-    },
-  );
 }
 function scheduleDay(d) {
   if (tab === 5 && !discardDraft()) return;
@@ -1904,7 +1982,7 @@ function activity(p = state.phase ?? 0) {
   f.oninput = () => {
     let { miles, ball } = f.elements;
     $("#calc").textContent =
-      `${fmt(walkingCalories(miles.value))} walking ${unit} · ${fmt(ball.value * 5)} court ${unit}`;
+      `${fmt(walkingCalories(miles.value))} walking ${unit} · ${fmt(courtCalories(ball.value))} court ${unit}`;
   };
   f.oninput();
 }
@@ -2003,7 +2081,7 @@ function cache() {
     JSON.stringify({ state, pending }),
   );
 }
-function save(changes) {
+function save(changes, redraw = true) {
   const previousRing = $(".ring");
   const before = changes["day:" + key(date)] && energy(date);
   Object.assign(state, changes);
@@ -2016,7 +2094,7 @@ function save(changes) {
   Object.assign(pending, changes);
   cache();
   modal.close();
-  render();
+  if (redraw) render();
   if (before && before.active !== energy(date).active) animateEnergy(before, previousRing);
   sync();
 }
@@ -2066,7 +2144,7 @@ async function sync() {
     );
     Object.assign(state, remote, pending);
     cache();
-    if (changed && !modal.open && (tab !== 5 || !dirty)) render();
+    if (changed && !document.activeElement.closest(".estimates input, .rates form") && !modal.open && (tab !== 5 || !dirty)) render();
     statusLabel(Object.keys(pending).length ? "Pending" : "Synced");
   } catch {
     statusLabel("Retry sync");
@@ -2079,7 +2157,7 @@ function account() {
     popup(
       "Cloud sync",
       `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out${sharedLogin ? " of both apps" : ""}</button>
-<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEcnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBleGlzdGluZyBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMgYW5kIHNhdmUuIEFzc2lnbiBkYXlzIHJlcGVhdHMgdGhlIHdvcmtvdXQgb24gc2VsZWN0ZWQgd2Vla2RheXMuIEVhY2ggd2Vla2RheSBjYW4gaGF2ZSBvbmUgd29ya291dCBwZXIgY2F0ZWdvcnkuIFNlbGVjdCBhIGRheSBpbiBXb3Jrb3V0cyBhbmQgY2xpY2sgQXNzaWduIHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkFjdGl2aXR5IHN0YXJ0cyB3aXRoIGVzdGltYXRlcy4gRW50ZXIgQXBwbGUgV2F0Y2ggbWlsZXMgKGRlZmF1bHQgNzUgY2Fsb3JpZXMgcGVyIG1pbGUsIGFkanVzdGFibGUgZm9yIGFsbCB3YWxrcyB1bmRlciBXb3Jrb3V0cyDihpIgRWRpdCByYXRlKSwgYmFza2V0YmFsbCBtaW51dGVzLCBsaWZ0aW5nIGNhbCBhbmQgTkVBVC4gRW5lcmd5IGNvbXBhcmVzIGFsbCBwaGFzZXMuIENob29zZSBVc2UgdG8gY2hhbmdlIHRoZSBhY3RpdmUgcGhhc2UuIEludGFrZSBvdmVycmlkZXMgYXBwbHkgcGVyIGRhdGUgYW5kIHBoYXNlLiBCdWRnZXQgZGVmYXVsdHMgYXBwbHkgYWNyb3NzIHdlZWtzLgoKIyMgaVBob25lIHdpZGdldAoKMS4gU2lnbiBpbiBhbmQgdGFwIFN5bmNlZCDihpIgR2VuZXJhdGUga2V5LiBDb3B5IGl0IHByaXZhdGVseS4gUmVwbGFjZW1lbnQgaW52YWxpZGF0ZXMgdGhlIHByZXZpb3VzIGtleS4KMi4gRG93bmxvYWQgW0ZpVHJhY2suanNdKC4vRmlUcmFjay5qcykgYW5kIG9wZW4gaXQgaW4gU2NyaXB0YWJsZSwgb3IgcGFzdGUgaXRzIGNvbnRlbnRzIGludG8gYSBuZXcgc2NyaXB0IG5hbWVkIEZpVHJhY2suIFJ1biBvbmNlIGFuZCBwYXN0ZSB0aGUga2V5LiBTY3JpcHRhYmxlIHN0b3JlcyBpdCBpbiBLZXljaGFpbi4KMy4gQWRkIGEgbWVkaXVtIFNjcmlwdGFibGUgSG9tZSBTY3JlZW4gd2lkZ2V0LiBFZGl0IFdpZGdldCDihpIgU2NyaXB0IOKGkiBGaVRyYWNrLiBUYXAgdG8gb3BlbiB0aGUgYXBwLiBpT1MgY29udHJvbHMgcmVmcmVzaCB0aW1pbmcuCgojIyBBcHBsZSBXYXRjaAoKQ3JlYXRlIGEgc2hvcnRjdXQgbmFtZWQgRmlUcmFjayBpbiBTaG9ydGN1dHMgb24gaVBob25lLiBJbiBEZXRhaWxzIGVuYWJsZSBTaG93IG9uIEFwcGxlIFdhdGNoLiBVc2UgdGhlIHNhbWUgZGV2aWNlIGtleSBhcyB0aGUgd2lkZ2V0LiBLZWVwIHRoaXMgc2hvcnRjdXQgcHJpdmF0ZS4KCjEuIEZvcm1hdCBDdXJyZW50IERhdGUgd2l0aCBjdXN0b20gZm9ybWF0IGB5eXl5LU1NLWRkYC4KMi4gQWRkIEdldCBDb250ZW50cyBvZiBVUkwgZm9yIGBodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeWAgd2l0aCBtZXRob2QgUE9TVC4KMy4gU2V0IGhlYWRlciBgYXBpa2V5YCB0byBgc2JfcHVibGlzaGFibGVfOU9EOWdabzhJMmxhcnVBcjJLZE8zd19PVlBFUUk4R2AuCjQuIENob29zZSBKU09OIHJlcXVlc3QgYm9keS4gQWRkIHRleHQgZmllbGQgYHRva2VuYCB3aXRoIHRoZSBwcml2YXRlIGRldmljZSBrZXkgYW5kIHRleHQgZmllbGQgYGRheWAgd2l0aCB0aGUgRm9ybWF0dGVkIERhdGUgdmFyaWFibGUuCjUuIEFkZCBTaG93IFJlc3VsdCB3aXRoIENvbnRlbnRzIG9mIFVSTC4gUnVuIG9uIGlQaG9uZSBvbmNlIHRvIGFsbG93IGFjY2VzcywgdGhlbiBsYXVuY2ggZnJvbSBXYXRjaCBTaG9ydGN1dHMuCgpEZXZpY2UgYWNjZXNzIGlzIHJlYWQtb25seS4gT3BlbiB0aGUgd2ViIGFwcCBhbmQgc3luYyBpZiB0aGUgc3VtbWFyeSBpcyBtaXNzaW5nLiBFYWNoIHNhdmUgcHJlcGFyZXMgc3VtbWFyaWVzIGZyb20gc2V2ZW4gZGF5cyBhZ28gdGhyb3VnaCBmb3VydGVlbiBkYXlzIGFoZWFkLiBVc2UgUmV2b2tlIHRvIGRpc2FibGUgYm90aCBkZXZpY2VzLgoKIyMgRGV2ZWxvcG1lbnQKClN0YXRpYyBHaXRIdWIgUGFnZXMgc2l0ZSwgbWFpbiBicmFuY2gsIHJvb3QgZm9sZGVyLiBSdW4gYHB5dGhvbjMgLW0gaHR0cC5zZXJ2ZXIgODcyMmAgbG9jYWxseS4gc2NoZW1hLnNxbCBkb2N1bWVudHMgdGhlIGFscmVhZHkgYXBwbGllZCBtaWdyYXRpb24uIE5ldmVyIGluY2x1ZGUgYSBzZWNyZXQgb3Igc2VydmljZSByb2xlIGtleSBpbiB0aGUgY2xpZW50LiBTdXBhYmFzZSBKUyBhbmQgTHVjaWRlIGljb25zIGhhdmUgbGljZW5zZXMgYWxvbmdzaWRlIHRoZSBhcHAuCg==" download="FiTrack.txt">Setup guide</a></p>`,
+<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEcnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBleGlzdGluZyBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMsIHNlbGVjdCBkYXlzIHVuZGVyIFJlcGVhdCB3ZWVrbHkgYW5kIHNhdmUuIFVzZSBFZGl0IHRvIGNoYW5nZSB0aGUgZGF5cy4gRWFjaCB3ZWVrZGF5IGNhbiBoYXZlIG9uZSB3b3Jrb3V0IHBlciBjYXRlZ29yeS4gU2VsZWN0IGEgZGF5IGluIFdvcmtvdXRzIGFuZCBjbGljayBBc3NpZ24gd2Vla2x5IHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkNob29zZSB0aGUgYWN0aXZlIHBoYXNlIG9uIFdvcmtvdXRzLiBJbiBFbmVyZ3ksIGVkaXQgd2Vla2x5IGVzdGltYXRlcyBhbmQgZ2xvYmFsIGFjdGl2aXR5IHNldHRpbmdzLiBXYWxraW5nIGRlZmF1bHRzIHRvIDc1IGNhbCBwZXIgQXBwbGUgV2F0Y2ggbWlsZSwgYmFza2V0YmFsbCB0byA1IGNhbCBwZXIgbWludXRlIGFuZCBORUFUIHRvIDMwMCBjYWwgcGVyIGRheS4gUmF0ZSBjaGFuZ2VzIHJlY2FsY3VsYXRlIHJlY29yZGVkIHdhbGtzIGFuZCBiYXNrZXRiYWxsIHNlc3Npb25zLiBDb21wbGV0ZWQgTkVBVCBhbmQgbWFudWFsIEFjdGl2ZSBlc3RpbWF0ZXMgc3RheSBmaXhlZC4KCiMjIGlQaG9uZSB3aWRnZXQKCjEuIFNpZ24gaW4gYW5kIHRhcCBTeW5jZWQg4oaSIEdlbmVyYXRlIGtleS4gQ29weSBpdCBwcml2YXRlbHkuIFJlcGxhY2VtZW50IGludmFsaWRhdGVzIHRoZSBwcmV2aW91cyBrZXkuCjIuIERvd25sb2FkIFtGaVRyYWNrLmpzXSguL0ZpVHJhY2suanMpIGFuZCBvcGVuIGl0IGluIFNjcmlwdGFibGUsIG9yIHBhc3RlIGl0cyBjb250ZW50cyBpbnRvIGEgbmV3IHNjcmlwdCBuYW1lZCBGaVRyYWNrLiBSdW4gb25jZSBhbmQgcGFzdGUgdGhlIGtleS4gU2NyaXB0YWJsZSBzdG9yZXMgaXQgaW4gS2V5Y2hhaW4uCjMuIEFkZCBhIG1lZGl1bSBTY3JpcHRhYmxlIEhvbWUgU2NyZWVuIHdpZGdldC4gRWRpdCBXaWRnZXQg4oaSIFNjcmlwdCDihpIgRmlUcmFjay4gVGFwIHRvIG9wZW4gdGhlIGFwcC4gaU9TIGNvbnRyb2xzIHJlZnJlc2ggdGltaW5nLgoKIyMgQXBwbGUgV2F0Y2gKCkNyZWF0ZSBhIHNob3J0Y3V0IG5hbWVkIEZpVHJhY2sgaW4gU2hvcnRjdXRzIG9uIGlQaG9uZS4gSW4gRGV0YWlscyBlbmFibGUgU2hvdyBvbiBBcHBsZSBXYXRjaC4gVXNlIHRoZSBzYW1lIGRldmljZSBrZXkgYXMgdGhlIHdpZGdldC4gS2VlcCB0aGlzIHNob3J0Y3V0IHByaXZhdGUuCgoxLiBGb3JtYXQgQ3VycmVudCBEYXRlIHdpdGggY3VzdG9tIGZvcm1hdCBgeXl5eS1NTS1kZGAuCjIuIEFkZCBHZXQgQ29udGVudHMgb2YgVVJMIGZvciBgaHR0cHM6Ly95c2RhemFlYXF1cW1idGdpbmtiby5zdXBhYmFzZS5jby9yZXN0L3YxL3JwYy9maXRyYWNrX3N1bW1hcnlgIHdpdGggbWV0aG9kIFBPU1QuCjMuIFNldCBoZWFkZXIgYGFwaWtleWAgdG8gYHNiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEdgLgo0LiBDaG9vc2UgSlNPTiByZXF1ZXN0IGJvZHkuIEFkZCB0ZXh0IGZpZWxkIGB0b2tlbmAgd2l0aCB0aGUgcHJpdmF0ZSBkZXZpY2Uga2V5IGFuZCB0ZXh0IGZpZWxkIGBkYXlgIHdpdGggdGhlIEZvcm1hdHRlZCBEYXRlIHZhcmlhYmxlLgo1LiBBZGQgU2hvdyBSZXN1bHQgd2l0aCBDb250ZW50cyBvZiBVUkwuIFJ1biBvbiBpUGhvbmUgb25jZSB0byBhbGxvdyBhY2Nlc3MsIHRoZW4gbGF1bmNoIGZyb20gV2F0Y2ggU2hvcnRjdXRzLgoKRGV2aWNlIGFjY2VzcyBpcyByZWFkLW9ubHkuIE9wZW4gdGhlIHdlYiBhcHAgYW5kIHN5bmMgaWYgdGhlIHN1bW1hcnkgaXMgbWlzc2luZy4gRWFjaCBzYXZlIHByZXBhcmVzIHN1bW1hcmllcyBmcm9tIHNldmVuIGRheXMgYWdvIHRocm91Z2ggZm91cnRlZW4gZGF5cyBhaGVhZC4gVXNlIFJldm9rZSB0byBkaXNhYmxlIGJvdGggZGV2aWNlcy4KCiMjIERldmVsb3BtZW50CgpTdGF0aWMgR2l0SHViIFBhZ2VzIHNpdGUsIG1haW4gYnJhbmNoLCByb290IGZvbGRlci4gUnVuIGBweXRob24zIC1tIGh0dHAuc2VydmVyIDg3MjJgIGxvY2FsbHkuIHNjaGVtYS5zcWwgZG9jdW1lbnRzIHRoZSBhbHJlYWR5IGFwcGxpZWQgbWlncmF0aW9uLiBOZXZlciBpbmNsdWRlIGEgc2VjcmV0IG9yIHNlcnZpY2Ugcm9sZSBrZXkgaW4gdGhlIGNsaWVudC4gU3VwYWJhc2UgSlMgYW5kIEx1Y2lkZSBpY29ucyBoYXZlIGxpY2Vuc2VzIGFsb25nc2lkZSB0aGUgYXBwLgo=" download="FiTrack.txt">Setup guide</a></p>`,
       async (_, action) => {
         if (action === "refresh") {
           modal.close();
@@ -2211,21 +2289,6 @@ function editSport(walking) {
   }
 }
 
-function editWalkRate() {
-  popup(
-    "Walking calories",
-    number("rate", "Calories per mile", walkRate()) +
-      `<p>Applies to all past and future walks. Your recorded distances stay the same.</p>
-    <button class=primary>Save rate</button>
-    <button type=button onclick="this.form.elements.rate.value=defaultWalkRate">Reset to ${defaultWalkRate}</button>`,
-    ({ rate }) => {
-      if (!(+rate > 0) || !Number.isFinite(+rate))
-        throw Error("Enter a rate greater than zero.");
-      save({ walkRate: +rate });
-    },
-  );
-}
-
 function editActiveGoal() {
   const day = date.getDay(),
     name = date.toLocaleDateString("en-US", { weekday: "long" });
@@ -2253,7 +2316,7 @@ function workoutDropdown() {
 function completeWorkout(i, checked, amount) {
   const k = "day:" + key(date), entry = {...state[k]}, w = dailyWorkout(i,date);
   if (checked) {
-    entry[fields[i]] = amount ?? w[fields[i]];
+    entry[fields[i]] = amount ?? (i === 4 ? plannedNeat(w) : w[fields[i]]);
     if (w) entry["done"+i] = w;
   } else {
     delete entry[fields[i]];
@@ -2310,7 +2373,7 @@ function editDailyWorkout(i) {
     field = fields[i];
   popup(
     dailyWorkout(i, date)?.label || kinds[i],
-    number("calories", kinds[i] + " · cal", (state[k]?.["done"+i] ? energy(date)[field] : energy(date)[field] || dailyWorkout(i,date)?.[field] || 0)) +
+    number("calories", kinds[i] + " · cal", (state[k]?.["done"+i] ? energy(date)[field] : energy(date)[field] || (i===4 ? plannedNeat(dailyWorkout(i,date)) : dailyWorkout(i,date)?.[field]) || 0)) +
       "<button class=primary>Save as completed</button>",
     (v) => completeWorkout(i,true,+v.calories),
   );
