@@ -1508,7 +1508,7 @@ function render() {
                 (actual[fields[j]] > 0 ? kind : null),
             )
             .filter(Boolean);
-          return `<button class=act onclick="selectDay(${i - d})"><span>${days[i]} ${dt.getDate()}</span><span>${esc(names.join(" · ") || "No workouts")}</span><b>${fmt(totals.active)} cal${weekdayGoal(i) ? `<small>Target ${fmt(weekdayGoal(i))}</small>` : ""}</b>${icon("chevron-right")}</button>`;
+          return `<button class=act onclick="selectDay(${i - d})"><span>${days[i]} ${dt.getDate()}</span><span>${esc(names.join(" · ") || "No workouts")}</span><b>${fmt(totals.active)} cal<small>Target ${fmt(weekdayGoal(i))}</small></b>${icon("chevron-right")}</button>`;
         })
         .join("")}</section>`;
     return;
@@ -1587,7 +1587,7 @@ function row(e) {
     w = l?.weight ?? e.weight;
   return `<div class="exercise ${e.optional ? "optional" : ""}"><button class="tick ${l ? "done" : ""}" aria-label="${l ? "Undo" : "Log"} ${esc(e.name)}" onclick="${e.day === 7 ? "edit" : l ? "undo" : "quick"}(${e.id})">${icon(e.day === 7 ? "plus" : "check")}</button><button class=item onclick="edit(${e.id})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
 }
-const weekdayGoal = (d) => state["activeGoal:" + d] ?? state.activeGoal;
+const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
   const goal = weekdayGoal(date.getDay());
   const values = [a.lift, a.walk, courtCalories(a.ball), a.neat, a.other];
@@ -1601,9 +1601,9 @@ function dailyEnergy(a) {
         : fmt(-left) + " cal over";
   return `<section class=energyHero><div class="flex head"><h3>Daily Energy${workoutWeek?`<small>${date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</small>`:""}</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
 <div class=chart><div class=ring style="background:${ringPaint(ringSegments(a,goal))}">
-<div><strong>${fmt(total)}</strong><small>${goal ? "of " + fmt(goal) + " cal" : "Active cal"}</small>
+<div><strong>${fmt(total)}</strong><small>of ${fmt(goal)} cal</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
-<button class=ringTarget aria-label="${goal ? "Edit target" : "Set daily target"}" onclick="editActiveGoal()">${goal ? "Edit target" : "Set target"}</button></div></div>
+<button class=ringTarget onclick="editActiveGoal()">Edit target</button></div></div>
 <div class=legend>${values.map((v, i) => `<div class=flex><em style="background:var(--c${i})"></em>${["Weightlifting", "Walking", "Basketball", "NEAT", "Other"][i]}<b>${fmt(v)}</b></div>`).join("")}</div></div>
 <div class=energyTotals><div class=stats>${["Resting", "Total burn", "Intake"].map((t, i) => `<span>${t}<b>${fmt([a.rest, a.total, a.intake][i])}</b></span>`).join("")}</div>
 <div class="flex balance">Estimated ${a.balance < 0 ? "deficit" : "surplus"}<b>${signed(a.balance)} cal</b></div></div></section>`;
@@ -2399,19 +2399,13 @@ function editSport(walking) {
 function editActiveGoal() {
   const day = date.getDay(),
     name = date.toLocaleDateString("en-US", { weekday: "long" });
-  const item = "activeGoal:" + day,
-    current = weekdayGoal(day);
+  const selected = state.phase ?? 0;
   popup(
-    name + " Active Energy target",
-    `<label>Active calories every ${name}<input name="goal" type="number" min="1" step="1" required inputmode="numeric" value="${current || ""}"></label>
- <p>This target repeats every ${name}. Other weekdays stay unchanged. Progress counts saved activity, including NEAT. Planned activity and resting calories don’t count toward the target.</p>
- <button class=primary>Save target</button> ${current ? '<button formnovalidate value="remove">Remove target</button>' : ""}`,
-    ({ goal }, action) => {
-      if (action === "remove") return save({ [item]: false });
-      if (!Number.isSafeInteger(+goal) || +goal < 1)
-        throw Error("Enter a positive whole number.");
-      save({ [item]: +goal });
-    },
+    phases[selected] + " · " + name,
+    `<label>Active energy target · cal<input name="goal" type="number" min="0" step="1" required inputmode="numeric" value="${weekdayGoal(day)}"></label>
+     <p>Updates the Active estimate for every ${name} in ${phases[selected]}.</p>
+     <button class=primary>Save target</button>`,
+    ({goal}) => save({[`estimate:${selected}:${day}:0`]: +goal}),
   );
 }
 
