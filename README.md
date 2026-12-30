@@ -1,2 +1,2 @@
 # fitrack
-Fitness tracking
+Personal fitness and workout tracking
