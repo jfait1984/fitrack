@@ -1093,10 +1093,9 @@ dialog h3 {
 .estimates th:first-child {width:10%}
 .estimates th:last-child {width:19%}
 .estimates thead th {vertical-align:bottom;line-height:1.4}
-.estimates tbody td:nth-child(4) {color:var(--c1);font-weight:600}
+.estimates td:last-child {color:var(--c1);font-weight:600}
+.estimates td.outlier {color:#ffda63}
 .rateFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
-.levels {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.levels button {font-size:13px;padding:8px}
 @media(max-width:600px){
 .estimates table {min-width:338px}
 .estimates th:last-child {width:17%}
@@ -1115,6 +1114,14 @@ dialog h3 {
 .weightSteps button[aria-pressed=true] {background:var(--c0);color:#14141c}
 .formClip {max-width:560px;margin:14px auto;font-size:13px;text-align:right}
 .formClip iframe {display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:12px;background:#09090f;margin-bottom:8px}
+.rates input[hidden] {display:none}
+.dayWorkout > i:last-child {transition:transform .18s ease}
+.dayWorkout[aria-expanded=true] > i:last-child {transform:rotate(90deg);color:var(--c0)}
+.workoutPanel {background:#13131d;border-left:3px solid var(--c0);margin:0 12px 12px;border-radius:10px;overflow:hidden}
+.breakdownLine {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+.breakdownLine small {display:block;margin:4px 0}
+.breakdownLine + .breakdownLine {border-top:1px solid var(--line)}
+@media(max-width:500px){.workoutPanel{margin-inline:4px}.workoutPanel .item span:first-child{min-width:0;overflow-wrap:anywhere}.breakdownLine{padding:10px}}
 </style>
   <header>
     <div class="wrap flex">
@@ -1524,14 +1531,14 @@ ${
         w?.duration ? w.duration + " min" : "",
         "",
       ][i];
-      return `<div class=workoutLine>${w ? `<label class=completion><input type=checkbox aria-label="Complete ${esc(w.label)}" ${done ? "checked" : ""} onchange="completeWorkout(${i},this.checked)"></label>` : ""}<button class="act dayWorkout" onclick="editDailyWorkout(${i})">
+      const expanded = main.querySelector('.dayWorkout[aria-expanded="true"]')?.dataset.slot === key(date)+"-"+i;
+      return `<div class=workoutLine>${w ? `<label class=completion><input type=checkbox aria-label="Complete ${esc(w.label)}" ${done ? "checked" : ""} onchange="completeWorkout(${i},this.checked)"></label>` : ""}<button class="act dayWorkout" aria-expanded="${expanded}" aria-controls="panel-${i}" data-slot="${key(date)}-${i}" onclick="toggleWorkout(this)">
  <span style="color:var(--c${[0, 1, 2, 4, 3][i]})">${icon(marks[i])}</span>
- <span>${esc(w?.label || kinds[i])}<small>${[w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small>${w?.note ? "<small>" + esc(w.note) + "</small>" : ""}</span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${state[additionKey(i, date)] ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeAdded(${i})">${icon("x")}</button>` : ""}</div>`;
+ <span>${esc(w?.label || kinds[i])}<small>${[w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small></span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${state[additionKey(i, date)] ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeAdded(${i})">${icon("x")}</button>` : ""}</div>${workoutPanel(i,w,a,done,value,es,count,expanded)}`;
     })
     .join("") || "<p>No workouts for this day.</p>"
 }
-<div class="flex head" style="flex-wrap:wrap">${es.length ? '<button class=primary onclick="startLift()">View lifts</button>' : ""}</div></section>
-${es.length ? `<section><div class="flex head"><h3>Exercises</h3><small>${count} / ${es.length} done</small><button onclick="edit()" aria-label="Add exercise">${icon("plus")}</button></div>${es.map(row).join("")}</section>` : ""}
+</section>
 ${
   historic(date).length
     ? `<section><div class=head><h3>Previous logs</h3></div>${historic(date)
@@ -1543,9 +1550,36 @@ ${
 }</div>
 `;
 }
-function startLift() {
-  const es = list(date.getDay());
-  edit((es.find((e) => !logged(e)) || es[0]).id);
+function toggleWorkout(button) {
+  const open = button.getAttribute("aria-expanded") === "true";
+  for (const b of document.querySelectorAll(".dayWorkout")) {
+    const show = b === button && !open;
+    b.setAttribute("aria-expanded",String(show));
+    document.getElementById(b.getAttribute("aria-controls")).hidden = !show;
+  }
+  if (!open) button.scrollIntoView({block:"nearest"});
+}
+function workoutPanel(i,w,a,done,value,es,count,expanded) {
+  const plan = w ? workoutCost(w) : value;
+  const amount = done ? a[fields[i]] : w?.[fields[i]];
+  const duration = w?.duration ? esc(w.duration)+" min · " : "";
+  const formula = [
+    duration+"Full session estimate",
+    esc(amount)+" mi × "+walkRate()+" cal/mi",
+    esc(amount)+" min × "+courtRate()+" cal/min",
+    duration+"Workout estimate",
+    ({275:"Low",300:"Baseline",325:"High",350:"Very high"})[value] || "Custom NEAT"
+  ][i];
+  const sets = es.reduce((n,e)=>n+Number(e.sets),0);
+  return `<div class=workoutPanel id="panel-${i}" ${expanded?"":"hidden"}>
+    <div class=breakdownLine><div><b>${formula} · ${fmt(i===0||i===3?plan:value)} cal</b>
+    ${done && value!==plan ? `<small>Planned ${fmt(plan)} cal · Recorded ${fmt(value)} cal</small>` : ""}
+    ${w?.note ? `<small>${esc(w.note)}</small>` : ""}</div>
+    <button class=tag onclick="editDailyWorkout(${i})">${done?"Edit log":"Log actual"}</button></div>
+    ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · ${sets} sets · ${count} of ${es.length} done</small>
+    ${w ? '<button class=tag onclick="edit()">+ Add exercise</button>' : ""}</div>
+    ${es.map(row).join("")}` : ""}
+  </div>`;
 }
 function row(e) {
   let l = e.day === 7 ? null : logged(e),
@@ -1570,7 +1604,7 @@ function dailyEnergy(a) {
 <div><strong>${fmt(total)}</strong><small>${goal ? "of " + fmt(goal) + " cal" : "Active cal"}</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
 <button class=ringTarget aria-label="${goal ? "Edit target" : "Set daily target"}" onclick="editActiveGoal()">${goal ? "Edit target" : "Set target"}</button></div></div>
-<div class=legend>${values.map((v, i) => `<div class=flex><em style="background:var(--c${i})"></em>${["Lifting", "Walking", "Basketball", "NEAT", "Other"][i]}<b>${fmt(v)}</b></div>`).join("")}</div></div>
+<div class=legend>${values.map((v, i) => `<div class=flex><em style="background:var(--c${i})"></em>${["Weightlifting", "Walking", "Basketball", "NEAT", "Other"][i]}<b>${fmt(v)}</b></div>`).join("")}</div></div>
 <div class=energyTotals><div class=stats>${["Resting", "Total burn", "Intake"].map((t, i) => `<span>${t}<b>${fmt([a.rest, a.total, a.intake][i])}</b></span>`).join("")}</div>
 <div class="flex balance">Estimated ${a.balance < 0 ? "deficit" : "surplus"}<b>${signed(a.balance)} cal</b></div></div></section>`;
 }
@@ -1582,7 +1616,15 @@ function estimates(p,d) {
     (value,c) => state[`estimate:${p}:${d}:${c}`] ?? value
   );
 }
+function setNeatLevel(select) {
+  const input = select.form.elements.dailyNeat;
+  input.hidden = select.value !== "custom";
+  if (input.hidden) input.value = select.value;
+  else input.select();
+}
 function budget() {
+  const levels = [["Low",275],["Baseline",300],["High",325],["Very high",350]];
+  const custom = !levels.some(([,value]) => value === dailyNeat());
   const columns = ["Active","Resting","Intake"];
   return `<section class="pad estimates"><div class="flex head"><h3>Energy estimates</h3><small>cal / day</small></div>
   <div class="flex tabs">${phases.map((p,i)=>`<button onclick="phase=${i};render()" aria-pressed="${i===phase}" class="${i===phase?'chosen':''}">${p}</button>`).join("")}</div>
@@ -1590,22 +1632,23 @@ function budget() {
   <thead><tr><th>📅<br>Day</th><th>🔥<br>Active</th><th>🌙<br>Resting</th><th>⌚<br>TDEE</th><th>🍽️<br>Intake</th><th>⚖️<br>Surplus+/<wbr>Deficit-</th></tr></thead>
   <tbody>${days.map((day,d)=>`<tr><th scope=row>${day}</th>${estimates(phase,d).map((v,c)=>`${c===2?"<td></td>":""}<td><input aria-label="${day} ${columns[c]}" type=number inputmode=numeric min=0 step=1 required value="${v}" data-key="estimate:${phase}:${d}:${c}" onfocus="this.select()"></td>`).join("")}<td></td></tr>`).join("")}</tbody>
   <tfoot><tr><th scope=row>Avg</th><td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>
-  <div class=flex><small>TDEE = active + resting · Surplus+/Deficit- = intake − TDEE</small></div></section>
+  </section>
   <section class="pad rates"><h3>Global activity settings</h3>
   <form onsubmit="saveRates(event)">
     <div class=rateFields>
     <label>🚶 Walking · cal/mi<input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
     <label>🏀 Basketball · cal/min<input required type=number min=0.01 step=any inputmode=decimal name=courtRate value="${courtRate()}"></label>
-    <label>⚡ NEAT · cal/day<input required type=number min=0 step=1 inputmode=numeric name=dailyNeat value="${dailyNeat()}"></label>
+    <div><label>⚡ NEAT · cal/day<select onchange="setNeatLevel(this)">
+    ${levels.map(([name,value])=>`<option value="${value}" ${dailyNeat()===value?"selected":""}>${name} · ${value}</option>`).join("")}
+    <option value="custom" ${custom?"selected":""}>Custom</option></select></label>
+    <input aria-label="Custom NEAT cal/day" required type=number min=0 step=1 inputmode=numeric name=dailyNeat value="${dailyNeat()}" ${custom?"":"hidden"}></div>
     </div>
-    <div class=levels>${["Low","Baseline","High","Very high"].map((name,i)=>`<button type=button onclick="this.form.elements.dailyNeat.value=${275+25*i}">${name} · ${275+25*i}</button>`).join("")}</div>
-    <p>Walking and basketball rates recalculate past and future activity. NEAT applies to planned workouts when you check them off. Completed NEAT stays unchanged.</p>
-    <p>All three settings update the weekly estimates across phases. Manually edited Active values stay fixed.</p>
     <button class=primary>Save settings</button> <small id=rateStatus role=status></small>
   </form></section>`;
 }
 function updateEstimates() {
   const table = $(".estimates table"), sums = [0,0,0,0,0];
+  const balances = [];
   for (const row of table.tBodies[0].rows) {
     const values = Array.from(row.querySelectorAll("input"), input =>
       input.validity.valid ? input.valueAsNumber : +input.defaultValue);
@@ -1613,8 +1656,13 @@ function updateEstimates() {
     values.splice(2,0,values[0]+values[1]);
     row.cells[3].textContent = fmt(values[2]);
     row.cells[5].textContent = signed(values[4]);
+    balances.push(values[4]);
     values.forEach((n,i)=>sums[i]+=n);
   }
+  const average = sums[4] / balances.length;
+  balances.forEach((value,i) => {
+    table.tBodies[0].rows[i].cells[5].classList.toggle("outlier", Math.abs(value-average) > Math.abs(average)/2);
+  });
   sums.forEach((n,i)=>table.tFoot.rows[0].cells[i+1].textContent =
     (i===4 ? signed : fmt)(Math.round(n/7)));
 }
