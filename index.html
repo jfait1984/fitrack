@@ -1323,6 +1323,43 @@ dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-t
   .workoutPanel .num small {display:inline;margin-left:6px}
   .workoutPanel .item i {grid-column:2;grid-row:1/3}
 }
+.workoutPanel .inlineLift {display:grid;grid-template-columns:minmax(0,1fr) minmax(405px,56%);gap:18px;padding-block:16px;margin:0}
+.liftIdentity {display:flex;align-items:center;gap:12px;overflow-wrap:anywhere;font-size:15px}
+.liftIdentity small {display:block;color:var(--secondary);margin-top:4px;white-space:pre-line}
+.liftIdentity .liftTarget {color:var(--c0)}
+.liftIdentity .liftTarget:empty {display:none}
+.liftFields {display:grid;grid-template-columns:0.65fr 1fr 1.5fr 1fr;gap:9px}
+.liftFields label {margin:0;font-size:13px}
+.liftFields input[name] {background:var(--panel);height:42px;padding:7px;border-color:var(--line);font-variant-numeric:tabular-nums}
+.newLift {margin:0;padding:0 22px 14px}
+.newLift summary {width:fit-content;margin:14px 0 0 auto;font-weight:650}
+@container(max-width:720px){
+  .workoutPanel .inlineLift {grid-template-columns:minmax(0,1fr);gap:10px}
+  .newLift {padding-inline:14px}
+}
+@container(max-width:435px){
+  .liftFields {grid-template-columns:1fr 1fr}
+}
+.liftFields {grid-template-columns:.65fr 1fr 1.65fr}
+.liftProgress {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(405px,56%);gap:18px;align-items:center;container-type:normal}
+fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
+.loadPlot {color:var(--c0)}
+.loadPlot svg {display:block;width:100%;height:66px}
+.loadValues {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;align-items:end;font-variant-numeric:tabular-nums}
+.loadValues :is(label,div) {margin:0;font-size:13px;color:var(--secondary);line-height:1.6}
+.loadValues b,.loadValues input[name] {display:block;height:42px;margin:5px 0 0;text-align:center;font-size:16px;color:var(--ink);padding:0;line-height:42px}
+.loadValues input {appearance:textfield;background:var(--panel);border-color:var(--line)}
+.loadValues input::-webkit-inner-spin-button,.loadValues input::-webkit-outer-spin-button {appearance:none;margin:0}
+.loadValues .activeLoad {font-weight:700;color:var(--c0)}
+.loadValues .activeLoad input {background:var(--c0);color:var(--onAccent);font-weight:750}
+@container(max-width:720px){
+  .liftProgress {grid-template-columns:1fr;gap:4px}
+  .loadPlot svg {height:54px}
+}
+@media(max-width:480px){
+  .loadValues {gap:4px}
+  .loadValues :is(label,div) {font-size:12px}
+}
 </style>
   <script>
     function setTheme(mode) {
@@ -1745,9 +1782,9 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
       <output aria-live=polite>${fmt(value)} cal</output>
       <button class=primary>${done?"Save changes":"Save &amp; complete"}</button>
     </form>
-    ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · ${sets} sets</small></div>
-    ${es.map(e=>row(e,extraId)).join("")}
-    ${w ? `<div class="breakdownLine exerciseFooter"><button class=tag onclick="edit(undefined,${extraId})">+ Add exercise</button></div>` : ""}` : ""}
+    ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · <span class=setCount>${sets}</span> sets</small></div>
+    ${es.map(row).join("")}
+    ${w ? newLiftForm(w.id) : ""}` : ""}
   </div>`;
 }
 function liftThumbnail(e) {
@@ -1759,9 +1796,32 @@ function liftThumbnail(e) {
     ${icon("circle-play")}
   </a>`;
 }
-function row(e,extraId=null) {
-  const {reps:r,weight:w} = e;
-  return `<div class="exercise ${e.optional ? "optional" : ""}">${liftThumbnail(e)}<button class=item onclick="edit(${e.id},${extraId})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
+function liftFields(e) {
+  return `<div class=liftFields>
+    <label>Sets<input name=sets type=number inputmode=numeric required min=1 max=50 value="${esc(e.sets)}"></label>
+    <label>Rep range<input name=range required value="${esc(e.range)}"></label>
+    <label>Reps per set<input name=reps required placeholder="10-10-10" value="${esc(e.reps)}"></label>
+  </div>${weightGuide(e)}`;
+}
+function row(e) {
+  return `<form class="exercise inlineLift ${e.optional?"optional":""}" data-lift="${e.id}" aria-label="${esc(e.name)}"
+    onchange="updateLift(this,event.target)" onsubmit="event.preventDefault();document.activeElement.blur()">
+    <div class=liftIdentity>${liftThumbnail(e)}<div><strong>${esc(e.name)}</strong>
+    ${e.optional?"<small>Optional</small>":""}
+    ${e.note?`<small>${esc(e.note)}</small>`:""}
+    </div></div>
+    ${liftFields(e)}
+  </form>`;
+}
+function newLiftForm(id) {
+  return `<details class=newLift><summary>+ Add exercise</summary>
+    <form onsubmit="event.preventDefault();createLift(this,${id})">
+      <label>Exercise name<input name=name required pattern=".*\\S.*"></label>
+      ${liftFields({sets:3,range:"8-12",weight:"0"})}
+      <label>Form notes<input name=note></label>
+      <label><input type=checkbox name=optional> Optional</label>
+      <button class=primary>Save exercise</button>
+    </form></details>`;
 }
 const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
@@ -2104,9 +2164,9 @@ function addMovement(e = {}) {
   el.dataset.id = e.id || uid();
   el.innerHTML = `<div class=flex><b>Exercise</b><button type=button aria-label="Remove exercise" onclick="dirty=true;this.closest('fieldset').remove()">${icon("x")}</button></div>
  ${field("exercise", "Name", e.name, "text", "required")}
- <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${currentField(e)}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
+ <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
  <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
- <details class=progressForm><summary>Progression &amp; form</summary>${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
+ ${weightGuide(e)}<details class=progressForm><summary>Form notes &amp; video</summary>${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
   $("#movements").append(el);
 }
 async function saveWorkout(ev) {
@@ -2140,7 +2200,7 @@ async function saveWorkout(ev) {
         !v.exercise.trim() ||
         !Number.isInteger(+v.sets) ||
         +v.sets < 1 ||
-        !/^\d+(\.\d+)?\*?$/.test(v.weight)
+        v.currentWeight==="" || +v.currentWeight<0
       )
         return fail(
           "Check exercise names, sets and weights. Use 0 for bodyweight.",
@@ -2155,10 +2215,9 @@ async function saveWorkout(ev) {
         sets: +v.sets,
         range: v.range,
         reps: v.reps,
-        weight: v.weight,
-        currentWeight: v.currentWeight,
+        ...saveLoads(state["ex:"+eid],v.currentWeight,v.nextWeight,v),
         optional: el.querySelector("[name=optional]").checked,
-        ladder: v.ladder,
+
         note: v.formNote,
         video: v.video,
       };
@@ -2247,90 +2306,73 @@ function currentLoad(e) {
   if (!String(e.weight).endsWith("*")) return Number(e.weight ?? 0);
   return e.currentWeight ?? weightList(e.ladder).filter(n=>n<parseFloat(e.weight)).pop() ?? "";
 }
-function currentField(e) {
-  return field("currentWeight","Current lb",currentLoad(e),"number",
-    'min=0 step=any inputmode=decimal placeholder="Set current"'+(String(e.weight).endsWith("*")?"":" required"));
+function targetLoad(e) {
+  return String(e.weight).endsWith("*") ? parseFloat(e.weight) : "";
+}
+function loadHistory(e) {
+  if (!e) return [];
+  if (Array.isArray(e.loadHistory)) return e.loadHistory.slice();
+  // Older records only stored a sorted ladder, including potential future weights.
+  const current=currentLoad(e);
+  if(current==="") return [];
+  return [...weightList(e.ladder).filter(n=>n<+current),+current];
+}
+function saveLoads(e,current,target,edits={}) {
+  const history=loadHistory(e);
+  const start=history[0], previous=history.at(-2);
+  const n=Number(current);
+  if(current!=="" && history.at(-1)!==n) history.push(n);
+  if(edits.startWeight && +edits.startWeight!==start){
+    if(history.length<3) history.unshift(+edits.startWeight);
+    else history[0]=+edits.startWeight;
+  }
+  if(edits.previousWeight && +edits.previousWeight!==previous){
+    if(history.length<3) history.splice(Math.max(0,history.length-1),0,+edits.previousWeight);
+    else history[history.length-2]=+edits.previousWeight;
+  }
+  const pending=target!=="" && (current==="" || +target!==n);
+  return {currentWeight:current,weight:pending?String(+target)+"*":String(n),
+    loadHistory:history,ladder:weightList([e?.ladder,...history].join(",")).join(",")};
+}
+function loadChart(e) {
+  const values=loadHistory(e), target=targetLoad(e);
+  if(!values.length) return "";
+  const points=target===""?values:[...values,target];
+  const lo=Math.min(...points), hi=Math.max(...points);
+  const xy=points.map((n,i)=>[points.length===1?110:8+204*i/(points.length-1),hi===lo?30:49-38*(n-lo)/(hi-lo)]);
+  const past=xy.slice(0,values.length);
+  const description=values.join(" → ")+" lb"+(target===""?"":" · Target "+target+" lb");
+  return `<svg viewBox="0 0 220 60" role="img" aria-label="${description}">
+    <title>${description}</title>
+    <path d="M8 11H212 M8 30H212 M8 49H212" stroke="currentColor" opacity=".17"/>
+    <polyline points="${past.join(" ")}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+    ${target===""?"":`<path d="M${past.at(-1)} L${xy.at(-1)}" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>`}
+    ${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===values.length-1?4.5:3}" stroke="currentColor" stroke-width="2" fill="${i===values.length?'var(--panel)':'currentColor'}"><title>${points[i]} lb</title></circle>`).join("")}
+  </svg>`;
 }
 function weightGuide(e) {
-  return `<div class=loadGuide>
-    <input type=hidden name=ladder value="${esc(e.ladder||"")}">
-    <input type=hidden name=weight value="${esc(e.weight??"0")}">
-    <b>Weight progression</b>
-    <div class=loadDisplay aria-live=polite>${loadDisplay(currentLoad(e),e.weight,e.ladder)}</div>
-    <small>Set next target from current weight</small>
-    <div class=weightSteps>
-    <button type=button onclick="changeLoad(this,'raise',2.5)">+2.5 lb</button>
-    <button type=button onclick="changeLoad(this,'raise',5)">+5 lb</button>
-    <button type=button onclick="customLoad(this)">Custom</button></div>
-    <div class=customLoad hidden><label>Weight · lb<input type=text inputmode=decimal placeholder="57.5" onkeydown="if(event.key==='Enter'){event.preventDefault();this.closest('.customLoad').querySelector('button').click()}"></label>
-    <button type=button onclick="changeLoad(this,'custom')">Set target</button>
-    <button type=button onclick="changeLoad(this,'add')">Add to list</button></div>
-    <small class=loadError role=alert></small>
+  const history=loadHistory(e);
+  return `<div class=liftProgress>
+    <div class=loadPlot>${loadChart(e)}</div>
+    <div class=loadValues>
+      <label>Starting<input name=startWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${e.id ? history[0]??"" : ""}"></label>
+      <label>Previous<input name=previousWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${e.id ? history.at(-2)??"" : ""}"></label>
+      <label class=activeLoad>Current lb<input name=currentWeight type=number inputmode=decimal step=any min=0 required value="${esc(currentLoad(e))}"></label>
+      <label>Next lb<input name=nextWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${targetLoad(e)}"></label>
+    </div>
   </div>`;
 }
-function loadDisplay(current,weight,ladder) {
-  const target = String(weight).endsWith("*") ? parseFloat(weight) : null;
-  const list = weightList(ladder);
-  const previous = current==="" ? null : list.filter(n=>n<Number(current)).pop();
-  const units = n => n==null || n==="" ? "—" : Number(n)+" lb";
-  return `<div class=loadStats>${["Previous","Current","Next target"].map((label,i)=>
-    `<span><small>${label}</small><b>${units([previous,current,target][i])}</b></span>`).join("")}</div>
-    ${target!=null ? `<div class=weightSteps><button type=button class=primary onclick="changeLoad(this,'promote')">Make ${target} lb current</button><button type=button onclick="changeLoad(this,'clear')">Clear target</button></div>` : ""}
-    <div class=weightSteps>${weightList([...list,current,target].join(",")).map(n=>
-      `<button type=button aria-pressed="${current!=="" && n===Number(current)}" onclick="changeLoad(this,'pick',${n})">${n} lb</button>`).join(" ")}
-      <button type=button onclick="customLoad(this)">+ Add weight</button></div>
-    <small>Tap a weight to set it as current.</small>`;
-}
-function customLoad(btn) {
-  const box=btn.closest(".loadGuide").querySelector(".customLoad");
-  box.hidden=!box.hidden;
-  if (!box.hidden) box.querySelector("input").focus();
-}
-function changeLoad(el,action,n) {
-  const root=el.closest("fieldset,form");
-  const input=root.querySelector("[name=currentWeight]");
-  const weight=root.querySelector("[name=weight]");
-  const ladder=root.querySelector("[name=ladder]");
-  const error=root.querySelector(".loadError");
-  const custom=root.querySelector(".customLoad");
-  const current=input.value;
-  const target=weight.value.endsWith("*") ? parseFloat(weight.value) : null;
-  error.textContent="";
-  if (action==="custom" || action==="add") {
-    const value=custom.querySelector("input").value.trim();
-    if (!/^\d+(\.\d+)?$/.test(value) || !Number.isFinite(+value)) {
-      error.textContent="Enter a weight such as 57.5.";
-      return;
-    }
-    n=Number(value);
-    custom.hidden=true;
-    custom.querySelector("input").value="";
-  }
-  if (action==="raise" || action==="clear") {
-    if (current==="" || !input.validity.valid) {
-      error.textContent="Enter your current weight first.";
-      input.focus();
-      return;
-    }
-    n=action==="clear" ? +current : Number((+current+n).toFixed(4));
-  }
-  if (action==="promote") n=target;
-  if (action==="manual") {
-    if (target===null || (current!=="" && +current===target)) weight.value=current;
-  } else {
-    const list=weightList([ladder.value,current,n].join(","));
-    const extra=ladder.value.split(",").filter(s=>s.trim() && !/^\d+(\.\d+)?$/.test(s.trim()));
-    ladder.value=[...list,...extra].join(",");
-    if (["pick","promote","clear"].includes(action)) {
-      input.value=weight.value=String(n);
-    } else if (action!=="add") weight.value=String(n)+(current!=="" && n===+current?"":"*");
-    weight.dispatchEvent(new Event("input",{bubbles:true}));
-  }
-  root.querySelector(".loadDisplay").innerHTML=loadDisplay(input.value,weight.value,ladder.value);
+function refreshLoads(root,e) {
+  root.querySelector(".loadPlot").innerHTML=loadChart(e);
 }
 document.addEventListener("input",event=>{
   const input=event.target;
-  if(input.name==="currentWeight") changeLoad(input,"manual");
+  const root=input.closest("fieldset,.newLift form");
+  if(root && input.closest(".loadValues")){
+    const e=state["ex:"+root.dataset.id];
+    const cur=root.elements.currentWeight.value;
+    if(cur!=="") refreshLoads(root,saveLoads(e,cur,root.elements.nextWeight.value,{startWeight:root.elements.startWeight.value,previousWeight:root.elements.previousWeight.value}));
+  }
   if(input.name==="video") input.closest("fieldset,form").querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
 });
 </script>
@@ -2386,58 +2428,40 @@ function targets() {
     (v) => save({ ["budget:" + phase]: [+v.rest, +v.intake] }),
   );
 }
-const lookup = (id) => exercises().find((e) => e.id === id);
-function edit(id,extraId=null) {
-  let e = lookup(id) || {
-    id: Date.now(),
-    name: "",
-    day: date.getDay(),
-    sets: 3,
-    weight: "0",
-    range: "8-12",
-    reps: "",
-    ladder: "",
-  };
-  const workout = e.workout ?? (extraId == null ? dailyWorkout(0,date)?.id :
-    extras(state["day:"+key(date)]).find(x=>x.id===extraId)?.workout.id);
-  const video = /^https?:\/\//i.test(e.video)
-      ? e.video
-      : "https://www.youtube.com/results?search_query=" +
-        encodeURIComponent(e.name + " proper form");
-  let history = Object.entries(state)
-    .filter(([k, v]) => v && k.startsWith("log:") && k.endsWith(":" + id))
-    .sort()
-    .reverse();
-  popup(
-    e.name || "New exercise",
-    `${id !== undefined ? `<p>${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb · ${esc(e.reps)} ${esc(e.note)}</p><a target=_blank rel=noopener href="${esc(youtubeVideo(video)?.href || video)}">${icon("circle-play")} ${e.video ? "Watch form video" : "Find form video"}</a>` : ""}
-<div class=clipSlot>${videoEmbed(e.video)}</div><details class=progressForm open><summary>Exercise & progression</summary>
-${field("name", "Exercise", e.name, "text", "required")}
-<div class=pair>${field("sets", "Sets", e.sets, "number", "max=50")}${field("range", "Range", e.range, "text", "required")}${currentField(e)}${field("reps", "Reps / seconds", e.reps, "text", "required")}</div>
-<p>* Try next time · &lt; Hold one week · ? Consider replacing · 0 lb = bodyweight</p>
-${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
-<label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
-<button class=primary value=plan>Save exercise</button></details>
-${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":")[1]} · ${esc(v.weight)} lb · ${esc(v.reps)}</p>`).join("") : ""}`,
-    (v) => {
-      if (
-        !Number.isInteger(+v.sets) ||
-        +v.sets < 1 ||
-        !/^\d+(\.\d+)?\*?$/.test(v.weight)
-      )
-        throw Error("Enter whole sets and a valid weight.");
-      let next = {
-        ...v,
-        id: e.id,
-        sets: +v.sets,
-        optional: !!v.optional,
-        day: -1,
-        workout,
-        order: e.order ?? 999,
-      };
-      save({ ["ex:" + e.id]: next });
-    },
-  );
+function createLift(form,workout) {
+  const v=Object.fromEntries(new FormData(form)), id=uid();
+  if (!v.name.trim() || !v.range.trim() || !v.reps.trim()) return;
+  save({["ex:"+id]:{range:v.range,reps:v.reps,note:v.note,name:v.name.trim(),id,workout,sets:+v.sets,
+    ...saveLoads(null,v.currentWeight,v.nextWeight,v),optional:!!v.optional,video:"",
+    day:-1,order:Math.max(0,...lifts(workout).map(e=>+e.order||0))+1}});
+}
+function updateLift(form,input) {
+  const id=+form.dataset.lift;
+  const e=exercises().find(x=>x.id===id);
+  if (!e) return;
+  const field=input.name;
+  const isLoad=!!input.closest(".loadValues");
+  const weights=x=>({startWeight:loadHistory(x)[0]??"",previousWeight:loadHistory(x).at(-2)??"",
+    currentWeight:currentLoad(x),nextWeight:targetLoad(x)});
+  if(!input.checkValidity() || (field!=="nextWeight" && !input.value.trim())){
+    input.value=isLoad?weights(e)[field]:e[field];
+    return;
+  }
+  const next={...e};
+  if(isLoad){
+    const values={...weights(e),[field]:input.value};
+    Object.assign(next,saveLoads(e,values.currentWeight,values.nextWeight,{[field]:input.value}));
+  }else next[field]=field==="sets"?+input.value:input.value.trim();
+  save({["ex:"+id]:next},false);
+  // A saved workout can also appear as an extra session on the same date.
+  for(const copy of document.querySelectorAll('[data-lift="'+id+'"]')){
+    if(isLoad){
+      for(const [name,value] of Object.entries(weights(next))) copy.elements[name].value=value;
+      refreshLoads(copy,next);
+    }else copy.elements[field].value=next[field];
+    const panel=copy.closest(".workoutPanel");
+    panel.querySelector(".setCount").textContent=lifts(next.workout).reduce((sum,x)=>sum+Number(x.sets),0);
+  }
 }
 function cache() {
   localStorage.setItem(
@@ -2509,7 +2533,7 @@ async function sync() {
     );
     Object.assign(state, remote, pending);
     cache();
-    if (changed && !document.querySelector(".fiConfirm") && !document.activeElement.closest(".estimates input, .rates form, .dailyAmount") && !modal.open && (tab !== 5 || !dirty)) render();
+    if (changed && !document.querySelector(".fiConfirm") && !document.activeElement.closest(".estimates input, .rates form, .workoutPanel") && !modal.open && (tab !== 5 || !dirty)) render();
     statusLabel(Object.keys(pending).length ? "Pending" : "Synced");
   } catch {
     statusLabel("Retry sync");
