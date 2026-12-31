@@ -2256,7 +2256,7 @@ document.addEventListener("input",event=>{
   `<label>${label}<input name="${name}" type="${type}" value="${esc(v)}" ${type === "number" ? "required min=0 step=any" : ""} ${extra}></label>`;
 const number = (k, t, v) => field(k, t, v, "number");
 function popup(t, body, fn) {
-  modal.innerHTML = `<div class=flex><h3>${esc(t)}</h3><button aria-label="Close" onclick="modal.close()">${icon("x")}</button></div><form>${body}<p id=notice role=status></p></form>`;
+  modal.innerHTML = `<div class=flex><h3>${esc(t)}</h3><button aria-label="Close" onclick="modal.close()">${icon("x")}</button></div><form method="post" autocomplete="on">${body}<p id=notice role=status></p></form>`;
   modal.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -2514,26 +2514,31 @@ function account() {
         );
       },
     );
-  } else
-    popup(
-      "Login",
-      `${field("email", "Email", "", "email", 'required autocomplete="username" autocapitalize="none"')}${field("password", "Password", "", "password", 'required autocomplete="current-password"')}<button class=primary value=in>Login</button> <button value=new>Create account</button>
-      <button type=button class=forgot onclick="requestReset(this.form.elements.email.value)">Forgot password?</button>`,
-      async (v, a) => {
-        let { error, data } =
-          a === "new"
-            ? await client.auth.signUp({...v, options:{emailRedirectTo:"https://jfait1984.github.io/fitrack/"}})
-            : await client.auth.signInWithPassword(v);
-        if (error) throw error;
-        if (data.session) location.reload();
-        else
-          $("#notice").textContent =
-            "Confirm your email, then return to sign in.";
-      },
-    );
+  } else credentials();
+}
+function emailField(id, email, readonly = false) {
+  return field("email","Email",email,"email",`id="${id}-email" required autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" ${readonly ? "readonly" : ""}`);
+}
+function credentials(signup = false, email = "") {
+  const mode = signup ? "signup" : "login";
+  const title = signup ? "Create account" : "Login";
+  popup(title, `${emailField(mode,email)}
+    ${field("password", signup ? "New password" : "Password", "", "password",
+      `id="${mode}-password" required autocomplete="${signup ? "new-password" : "current-password"}"`)}
+    <button type=submit class=primary>${title}</button>
+    <button type=button onclick="credentials(${!signup},this.form.elements.email.value)">${signup ? "Back to login" : "Create account"}</button>
+    ${signup ? "" : '<button type=button class=forgot onclick="requestReset(this.form.elements.email.value)">Forgot password?</button>'}`,
+    async ({email,password}) => {
+      const {error,data} = signup
+        ? await client.auth.signUp({email,password,options:{emailRedirectTo:"https://jfait1984.github.io/fitrack/"}})
+        : await client.auth.signInWithPassword({email,password});
+      if (error) throw error;
+      if (data.session) location.reload();
+      else popup("Confirm your email", "<p>Confirm your email, then return to log in.</p><button class=primary>Login</button>", () => credentials(false,email));
+    });
 }
 function requestReset(email = "") {
-  popup("Reset password", `${field("email","Email",email,"email",'required autocomplete="username" autocapitalize="none"')}<button class=primary>Send reset link</button>`, async ({email}) => {
+  popup("Reset password", `${emailField("reset",email)}<button class=primary>Send reset link</button>`, async ({email}) => {
     const send = modal.querySelector(".primary");
     send.disabled = true;
     try {
@@ -2544,9 +2549,9 @@ function requestReset(email = "") {
   });
 }
 function changePassword() {
-  popup("Set new password", `<input type=hidden autocomplete=username value="${esc(user.email)}">
-    ${field("password","New password","","password",'required minlength=8 autocomplete="new-password"')}
-    ${field("repeat","Confirm password","","password",'required minlength=8 autocomplete="new-password"')}
+  popup("Set new password", `${emailField("change",user.email,true)}
+    ${field("password","New password","","password",'id="change-password" required minlength=8 autocomplete="new-password"')}
+    ${field("repeat","Confirm password","","password",'id="confirm-password" required minlength=8 autocomplete="new-password"')}
     <button class=primary>Save password</button>`, async ({password,repeat}) => {
       if (password !== repeat) throw Error("Passwords don’t match.");
       const {error} = await client.auth.updateUser({password});
