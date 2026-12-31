@@ -78,10 +78,20 @@ summary {
   font-weight: 600;
   justify-content: center;
 }
-button:hover {
-  filter: brightness(1.24);
-  background-color: var(--hover);
+@media (hover:hover) and (pointer:fine) {
+  button:hover:where(:not([aria-pressed="true"])) {
+    filter: brightness(1.24);
+    background-color: var(--hover);
+  }
+  [data-theme=light] button:hover:where(:not([aria-pressed="true"])) {filter:brightness(.96)}
+  #typeMenu button:hover {background:var(--tint)}
 }
+.estimates .tabs button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 44px;
+}
+.estimates .tabs button:active {transform:scale(.97)}
 i {
   display: inline-block;
   flex: none;
@@ -857,8 +867,7 @@ dialog h3 {
   background: var(--panel);
   border-top: 1px solid var(--line);
 }
-#typeMenu button:hover,
-#typeMenu button:focus,
+#typeMenu button:focus-visible,
 #typeMenu button[aria-pressed="true"] {
   background: var(--tint);
 }
@@ -1204,7 +1213,7 @@ dialog h3 {
 }
 
 :root[data-theme=light] {color-scheme:light}
-[data-theme=light] button:hover {filter:brightness(.96)}
+
 .themeSwitch {display:flex; padding:3px; background:var(--field);border:1px solid var(--edge);border-radius:14px}
 .themeSwitch button {background:transparent;border:0;color:var(--muted);padding:0 12px;height:38px;font-size:13px;gap:6px;justify-content:center}
 .themeSwitch svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
