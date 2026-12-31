@@ -1074,6 +1074,8 @@ dialog h3 {
 .estimates table {width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;text-align:right;margin:18px 0}
 .estimates th,.estimates td {padding:8px 5px;border-bottom:1px solid var(--line)}
 .estimates th:first-child {width:14%;text-align:left}
+.estimates > .head {padding-inline:5px}
+@media(max-width:600px){.estimates > .head {padding-inline:2px}}
 .estimates thead {font-size:14px;color:#bcbace}
 .estimates input {margin:0;width:100%;min-width:0;padding:9px;text-align:right;font-size:16px;appearance:textfield}
 .estimates input::-webkit-inner-spin-button,.estimates input::-webkit-outer-spin-button {appearance:none}
@@ -1093,8 +1095,6 @@ dialog h3 {
 .estimates th:first-child {width:10%}
 .estimates th:last-child {width:19%}
 .estimates thead th {vertical-align:bottom;line-height:1.4}
-.estimates td:last-child {color:var(--c1);font-weight:600}
-.estimates td.outlier {color:#ffda63}
 .rateFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
 @media(max-width:600px){
 .estimates table {min-width:338px}
@@ -1299,14 +1299,11 @@ const seed = `0 0 4 6-8 7-7-6-7< 80 60,65,70,75,80
   <script>const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog");
-const url = "https://ysdazaeaquqmbtginkbo.supabase.co",
-  api = "sb_publishable_9OD9gZo8I2laruAr2KdO3w_OVPEQI8G";
-// Keep existing standalone FiTrack accounts separate.
-const sharedLogin = location.origin === "https://jfait1984.github.io" &&
-  !localStorage.getItem("fitrack-auth");
-const authKey = sharedLogin ? "nutrition-auth-v1" : "fitrack-auth";
+const url = "https://cpambvgrlwdjobggxjmw.supabase.co",
+  api = "sb_publishable_f2io9dhPv1Ur5x027OKFJQ_JqUukHYx";
+const authKey = "fitrack-v2-auth";
 const client = supabase.createClient(url, api, {
-  auth: { storageKey: authKey, detectSessionInUrl: false },
+  auth: { storageKey: authKey, detectSessionInUrl: true, flowType: "pkce" },
 });
 const days = "Sun Mon Tue Wed Thu Fri Sat".split(" "),
   phases = ["Bulk", "Cut", "Maintenance"],
@@ -1644,7 +1641,7 @@ function budget() {
   <tbody>${days.map((day,d)=>`<tr><th scope=row>${day}</th>${estimates(phase,d).map((v,c)=>`${c===2?"<td></td>":""}<td><input aria-label="${day} ${columns[c]}" type=number inputmode=numeric min=0 step=1 required value="${v}" data-key="estimate:${phase}:${d}:${c}" onfocus="this.select()"></td>`).join("")}<td></td></tr>`).join("")}</tbody>
   <tfoot><tr><th scope=row>Avg</th><td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>
   </section>
-  <section class="pad rates"><h3>Global activity settings</h3>
+  <section class="pad rates"><h3>Global activity estimates</h3>
   <form onsubmit="saveRates(event)">
     <div class=rateFields>
     <label>🚶 Walking · cal/mi<input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
@@ -1659,7 +1656,6 @@ function budget() {
 }
 function updateEstimates() {
   const table = $(".estimates table"), sums = [0,0,0,0,0];
-  const balances = [];
   for (const row of table.tBodies[0].rows) {
     const values = Array.from(row.querySelectorAll("input"), input =>
       input.validity.valid ? input.valueAsNumber : +input.defaultValue);
@@ -1667,13 +1663,8 @@ function updateEstimates() {
     values.splice(2,0,values[0]+values[1]);
     row.cells[3].textContent = fmt(values[2]);
     row.cells[5].textContent = signed(values[4]);
-    balances.push(values[4]);
     values.forEach((n,i)=>sums[i]+=n);
   }
-  const average = sums[4] / balances.length;
-  balances.forEach((value,i) => {
-    table.tBodies[0].rows[i].cells[5].classList.toggle("outlier", Math.abs(value-average) > Math.abs(average)/2);
-  });
   sums.forEach((n,i)=>table.tFoot.rows[0].cells[i+1].textContent =
     (i===4 ? signed : fmt)(Math.round(n/7)));
 }
@@ -2282,7 +2273,7 @@ ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":
 }
 function cache() {
   localStorage.setItem(
-    "fitrack-" + (user?.id || "guest"),
+    "fitrack-v2-" + (user?.id || "guest"),
     JSON.stringify({ state, pending }),
   );
 }
@@ -2360,8 +2351,8 @@ function account() {
   if (user) {
     popup(
       "Cloud sync",
-      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out${sharedLogin ? " of both apps" : ""}</button>
-<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL3lzZGF6YWVhcXVxbWJ0Z2lua2JvLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEcnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBleGlzdGluZyBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMsIHNlbGVjdCBkYXlzIHVuZGVyIFJlcGVhdCB3ZWVrbHkgYW5kIHNhdmUuIFVzZSBFZGl0IHRvIGNoYW5nZSB0aGUgZGF5cy4gRWFjaCB3ZWVrZGF5IGNhbiBoYXZlIG9uZSB3b3Jrb3V0IHBlciBjYXRlZ29yeS4gU2VsZWN0IGEgZGF5IGluIFdvcmtvdXRzIGFuZCBjbGljayBBc3NpZ24gd2Vla2x5IHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkNob29zZSB0aGUgYWN0aXZlIHBoYXNlIG9uIFdvcmtvdXRzLiBJbiBFbmVyZ3ksIGVkaXQgd2Vla2x5IGVzdGltYXRlcyBhbmQgZ2xvYmFsIGFjdGl2aXR5IHNldHRpbmdzLiBXYWxraW5nIGRlZmF1bHRzIHRvIDc1IGNhbCBwZXIgQXBwbGUgV2F0Y2ggbWlsZSwgYmFza2V0YmFsbCB0byA1IGNhbCBwZXIgbWludXRlIGFuZCBORUFUIHRvIDMwMCBjYWwgcGVyIGRheS4gUmF0ZSBjaGFuZ2VzIHJlY2FsY3VsYXRlIHJlY29yZGVkIHdhbGtzIGFuZCBiYXNrZXRiYWxsIHNlc3Npb25zLiBDb21wbGV0ZWQgTkVBVCBhbmQgbWFudWFsIEFjdGl2ZSBlc3RpbWF0ZXMgc3RheSBmaXhlZC4KCiMjIGlQaG9uZSB3aWRnZXQKCjEuIFNpZ24gaW4gYW5kIHRhcCBTeW5jZWQg4oaSIEdlbmVyYXRlIGtleS4gQ29weSBpdCBwcml2YXRlbHkuIFJlcGxhY2VtZW50IGludmFsaWRhdGVzIHRoZSBwcmV2aW91cyBrZXkuCjIuIERvd25sb2FkIFtGaVRyYWNrLmpzXSguL0ZpVHJhY2suanMpIGFuZCBvcGVuIGl0IGluIFNjcmlwdGFibGUsIG9yIHBhc3RlIGl0cyBjb250ZW50cyBpbnRvIGEgbmV3IHNjcmlwdCBuYW1lZCBGaVRyYWNrLiBSdW4gb25jZSBhbmQgcGFzdGUgdGhlIGtleS4gU2NyaXB0YWJsZSBzdG9yZXMgaXQgaW4gS2V5Y2hhaW4uCjMuIEFkZCBhIG1lZGl1bSBTY3JpcHRhYmxlIEhvbWUgU2NyZWVuIHdpZGdldC4gRWRpdCBXaWRnZXQg4oaSIFNjcmlwdCDihpIgRmlUcmFjay4gVGFwIHRvIG9wZW4gdGhlIGFwcC4gaU9TIGNvbnRyb2xzIHJlZnJlc2ggdGltaW5nLgoKIyMgQXBwbGUgV2F0Y2gKCkNyZWF0ZSBhIHNob3J0Y3V0IG5hbWVkIEZpVHJhY2sgaW4gU2hvcnRjdXRzIG9uIGlQaG9uZS4gSW4gRGV0YWlscyBlbmFibGUgU2hvdyBvbiBBcHBsZSBXYXRjaC4gVXNlIHRoZSBzYW1lIGRldmljZSBrZXkgYXMgdGhlIHdpZGdldC4gS2VlcCB0aGlzIHNob3J0Y3V0IHByaXZhdGUuCgoxLiBGb3JtYXQgQ3VycmVudCBEYXRlIHdpdGggY3VzdG9tIGZvcm1hdCBgeXl5eS1NTS1kZGAuCjIuIEFkZCBHZXQgQ29udGVudHMgb2YgVVJMIGZvciBgaHR0cHM6Ly95c2RhemFlYXF1cW1idGdpbmtiby5zdXBhYmFzZS5jby9yZXN0L3YxL3JwYy9maXRyYWNrX3N1bW1hcnlgIHdpdGggbWV0aG9kIFBPU1QuCjMuIFNldCBoZWFkZXIgYGFwaWtleWAgdG8gYHNiX3B1Ymxpc2hhYmxlXzlPRDlnWm84STJsYXJ1QXIyS2RPM3dfT1ZQRVFJOEdgLgo0LiBDaG9vc2UgSlNPTiByZXF1ZXN0IGJvZHkuIEFkZCB0ZXh0IGZpZWxkIGB0b2tlbmAgd2l0aCB0aGUgcHJpdmF0ZSBkZXZpY2Uga2V5IGFuZCB0ZXh0IGZpZWxkIGBkYXlgIHdpdGggdGhlIEZvcm1hdHRlZCBEYXRlIHZhcmlhYmxlLgo1LiBBZGQgU2hvdyBSZXN1bHQgd2l0aCBDb250ZW50cyBvZiBVUkwuIFJ1biBvbiBpUGhvbmUgb25jZSB0byBhbGxvdyBhY2Nlc3MsIHRoZW4gbGF1bmNoIGZyb20gV2F0Y2ggU2hvcnRjdXRzLgoKRGV2aWNlIGFjY2VzcyBpcyByZWFkLW9ubHkuIE9wZW4gdGhlIHdlYiBhcHAgYW5kIHN5bmMgaWYgdGhlIHN1bW1hcnkgaXMgbWlzc2luZy4gRWFjaCBzYXZlIHByZXBhcmVzIHN1bW1hcmllcyBmcm9tIHNldmVuIGRheXMgYWdvIHRocm91Z2ggZm91cnRlZW4gZGF5cyBhaGVhZC4gVXNlIFJldm9rZSB0byBkaXNhYmxlIGJvdGggZGV2aWNlcy4KCiMjIERldmVsb3BtZW50CgpTdGF0aWMgR2l0SHViIFBhZ2VzIHNpdGUsIG1haW4gYnJhbmNoLCByb290IGZvbGRlci4gUnVuIGBweXRob24zIC1tIGh0dHAuc2VydmVyIDg3MjJgIGxvY2FsbHkuIHNjaGVtYS5zcWwgZG9jdW1lbnRzIHRoZSBhbHJlYWR5IGFwcGxpZWQgbWlncmF0aW9uLiBOZXZlciBpbmNsdWRlIGEgc2VjcmV0IG9yIHNlcnZpY2Ugcm9sZSBrZXkgaW4gdGhlIGNsaWVudC4gU3VwYWJhc2UgSlMgYW5kIEx1Y2lkZSBpY29ucyBoYXZlIGxpY2Vuc2VzIGFsb25nc2lkZSB0aGUgYXBwLgo=" download="FiTrack.txt">Setup guide</a></p>`,
+      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out</button>
+<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL2NwYW1idmdybHdkam9iZ2d4am13LnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXgnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBkZWRpY2F0ZWQgRmlUcmFjayBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIFNldCBpdHMgQXV0aCBTaXRlIFVSTCB0byBodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8gYmVmb3JlIHNpZ25pbmcgdXAuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMsIHNlbGVjdCBkYXlzIHVuZGVyIFJlcGVhdCB3ZWVrbHkgYW5kIHNhdmUuIFVzZSBFZGl0IHRvIGNoYW5nZSB0aGUgZGF5cy4gRWFjaCB3ZWVrZGF5IGNhbiBoYXZlIG9uZSB3b3Jrb3V0IHBlciBjYXRlZ29yeS4gU2VsZWN0IGEgZGF5IGluIFdvcmtvdXRzIGFuZCBjbGljayBBc3NpZ24gd2Vla2x5IHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkNob29zZSB0aGUgYWN0aXZlIHBoYXNlIG9uIFdvcmtvdXRzLiBJbiBFbmVyZ3ksIGVkaXQgd2Vla2x5IGVzdGltYXRlcyBhbmQgZ2xvYmFsIGFjdGl2aXR5IHNldHRpbmdzLiBXYWxraW5nIGRlZmF1bHRzIHRvIDc1IGNhbCBwZXIgQXBwbGUgV2F0Y2ggbWlsZSwgYmFza2V0YmFsbCB0byA1IGNhbCBwZXIgbWludXRlIGFuZCBORUFUIHRvIDMwMCBjYWwgcGVyIGRheS4gUmF0ZSBjaGFuZ2VzIHJlY2FsY3VsYXRlIHJlY29yZGVkIHdhbGtzIGFuZCBiYXNrZXRiYWxsIHNlc3Npb25zLiBDb21wbGV0ZWQgTkVBVCBhbmQgbWFudWFsIEFjdGl2ZSBlc3RpbWF0ZXMgc3RheSBmaXhlZC4KCiMjIGlQaG9uZSB3aWRnZXQKCjEuIFNpZ24gaW4gYW5kIHRhcCBTeW5jZWQg4oaSIEdlbmVyYXRlIGtleS4gQ29weSBpdCBwcml2YXRlbHkuIFJlcGxhY2VtZW50IGludmFsaWRhdGVzIHRoZSBwcmV2aW91cyBrZXkuCjIuIERvd25sb2FkIFtGaVRyYWNrLmpzXSguL0ZpVHJhY2suanMpIGFuZCBvcGVuIGl0IGluIFNjcmlwdGFibGUsIG9yIHBhc3RlIGl0cyBjb250ZW50cyBpbnRvIGEgbmV3IHNjcmlwdCBuYW1lZCBGaVRyYWNrLiBSdW4gb25jZSBhbmQgcGFzdGUgdGhlIGtleS4gU2NyaXB0YWJsZSBzdG9yZXMgaXQgaW4gS2V5Y2hhaW4uCjMuIEFkZCBhIG1lZGl1bSBTY3JpcHRhYmxlIEhvbWUgU2NyZWVuIHdpZGdldC4gRWRpdCBXaWRnZXQg4oaSIFNjcmlwdCDihpIgRmlUcmFjay4gVGFwIHRvIG9wZW4gdGhlIGFwcC4gaU9TIGNvbnRyb2xzIHJlZnJlc2ggdGltaW5nLgoKIyMgQXBwbGUgV2F0Y2gKCkNyZWF0ZSBhIHNob3J0Y3V0IG5hbWVkIEZpVHJhY2sgaW4gU2hvcnRjdXRzIG9uIGlQaG9uZS4gSW4gRGV0YWlscyBlbmFibGUgU2hvdyBvbiBBcHBsZSBXYXRjaC4gVXNlIHRoZSBzYW1lIGRldmljZSBrZXkgYXMgdGhlIHdpZGdldC4gS2VlcCB0aGlzIHNob3J0Y3V0IHByaXZhdGUuCgoxLiBGb3JtYXQgQ3VycmVudCBEYXRlIHdpdGggY3VzdG9tIGZvcm1hdCBgeXl5eS1NTS1kZGAuCjIuIEFkZCBHZXQgQ29udGVudHMgb2YgVVJMIGZvciBgaHR0cHM6Ly9jcGFtYnZncmx3ZGpvYmdneGptdy5zdXBhYmFzZS5jby9yZXN0L3YxL3JwYy9maXRyYWNrX3N1bW1hcnlgIHdpdGggbWV0aG9kIFBPU1QuCjMuIFNldCBoZWFkZXIgYGFwaWtleWAgdG8gYHNiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXhgLgo0LiBDaG9vc2UgSlNPTiByZXF1ZXN0IGJvZHkuIEFkZCB0ZXh0IGZpZWxkIGB0b2tlbmAgd2l0aCB0aGUgcHJpdmF0ZSBkZXZpY2Uga2V5IGFuZCB0ZXh0IGZpZWxkIGBkYXlgIHdpdGggdGhlIEZvcm1hdHRlZCBEYXRlIHZhcmlhYmxlLgo1LiBBZGQgU2hvdyBSZXN1bHQgd2l0aCBDb250ZW50cyBvZiBVUkwuIFJ1biBvbiBpUGhvbmUgb25jZSB0byBhbGxvdyBhY2Nlc3MsIHRoZW4gbGF1bmNoIGZyb20gV2F0Y2ggU2hvcnRjdXRzLgoKRGV2aWNlIGFjY2VzcyBpcyByZWFkLW9ubHkuIE9wZW4gdGhlIHdlYiBhcHAgYW5kIHN5bmMgaWYgdGhlIHN1bW1hcnkgaXMgbWlzc2luZy4gRWFjaCBzYXZlIHByZXBhcmVzIHN1bW1hcmllcyBmcm9tIHNldmVuIGRheXMgYWdvIHRocm91Z2ggZm91cnRlZW4gZGF5cyBhaGVhZC4gVXNlIFJldm9rZSB0byBkaXNhYmxlIGJvdGggZGV2aWNlcy4KCiMjIERldmVsb3BtZW50CgpTdGF0aWMgR2l0SHViIFBhZ2VzIHNpdGUsIG1haW4gYnJhbmNoLCByb290IGZvbGRlci4gUnVuIGBweXRob24zIC1tIGh0dHAuc2VydmVyIDg3MjJgIGxvY2FsbHkuIHNjaGVtYS5zcWwgZG9jdW1lbnRzIHRoZSBhbHJlYWR5IGFwcGxpZWQgbWlncmF0aW9uLiBOZXZlciBpbmNsdWRlIGEgc2VjcmV0IG9yIHNlcnZpY2Ugcm9sZSBrZXkgaW4gdGhlIGNsaWVudC4gU3VwYWJhc2UgSlMgYW5kIEx1Y2lkZSBpY29ucyBoYXZlIGxpY2Vuc2VzIGFsb25nc2lkZSB0aGUgYXBwLgo=" download="FiTrack.txt">Setup guide</a></p>`,
       async (_, action) => {
         if (action === "refresh") {
           modal.close();
@@ -2370,10 +2361,9 @@ function account() {
         if (action === "out") {
           if (busy || Object.keys(pending).length)
             throw Error("Sync before signing out.");
-          if (sharedLogin && !confirm("Sign out of FiTrack and NuTrack in this browser?")) return;
           const { error } = await client.auth.signOut({ scope: "local" });
           if (error) throw error;
-          localStorage.removeItem("fitrack-" + user.id);
+          localStorage.removeItem("fitrack-v2-" + user.id);
           location.reload();
           return;
         }
@@ -2414,10 +2404,12 @@ function account() {
   } else
     popup(
       "Sync FiTrack",
-      `<p>${sharedLogin ? "FiTrack shares your NuTrack sign-in in this browser." : "Sign in on each device with the same account."} Guest entries stay here unless you import them.</p>${field("email", "Email", "", "email", "required")}${field("password", "Password", "", "password", "required")}<button class=primary value=in>Sign in</button> <button value=new>Create account</button>`,
+      `<p>FiTrack has its own account. First time here? Choose Create account with your original email and a new password, then confirm your email to restore your saved workouts. Guest entries stay here unless you import them.</p>${field("email", "Email", "", "email", "required")}${field("password", "Password", "", "password", "required")}<button class=primary value=in>Sign in</button> <button value=new>Create account</button>`,
       async (v, a) => {
         let { error, data } =
-          await client.auth[a === "new" ? "signUp" : "signInWithPassword"](v);
+          a === "new"
+            ? await client.auth.signUp({...v, options:{emailRedirectTo:"https://jfait1984.github.io/fitrack/"}})
+            : await client.auth.signInWithPassword(v);
         if (error) throw error;
         if (data.session) location.reload();
         else
@@ -2439,13 +2431,13 @@ async function init() {
     }
   });
   ({ state = {}, pending = {} } = JSON.parse(
-    localStorage.getItem("fitrack-" + (user?.id || "guest")) || "{}",
+    localStorage.getItem("fitrack-v2-" + (user?.id || "guest")) || "{}",
   ));
   render();
   await sync();
   if (user) {
     let guest = JSON.parse(
-      localStorage.getItem("fitrack-guest") || "{}",
+      localStorage.getItem("fitrack-v2-guest") || "{}",
     ).pending;
     if (
       guest &&
@@ -2454,7 +2446,7 @@ async function init() {
       )
     ) {
       save(guest);
-      localStorage.removeItem("fitrack-guest");
+      localStorage.removeItem("fitrack-v2-guest");
     } else if (
       state["summary:" + key(date)]?.summary !== summary(date) &&
       $("#sync").textContent.includes("Synced")
