@@ -1265,6 +1265,7 @@ dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-t
  .energyHero .legend {width:100%;max-width:none}
  .energyHero .ring {width:145px;height:145px}
 }
+.breakdownLine.exerciseFooter {justify-content:flex-end;border-top:1px solid var(--line)}
 </style>
   <script>
     function setTheme(mode) {
@@ -1681,9 +1682,9 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
     ${done && value!==plan ? `<small>Planned ${fmt(plan)} cal · Recorded ${fmt(value)} cal</small>` : ""}
     ${w?.note ? `<small>${esc(w.note)}</small>` : ""}</div>
     <button class=tag onclick="editDailyWorkout(${i},${extraId})">${done?"Edit log":"Log actual"}</button></div>
-    ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · ${sets} sets</small>
-    ${w ? '<button class=tag onclick="edit(undefined,' + extraId + ')">+ Add exercise</button>' : ""}</div>
-    ${es.map(e=>row(e,extraId)).join("")}` : ""}
+    ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · ${sets} sets</small></div>
+    ${es.map(e=>row(e,extraId)).join("")}
+    ${w ? `<div class="breakdownLine exerciseFooter"><button class=tag onclick="edit(undefined,${extraId})">+ Add exercise</button></div>` : ""}` : ""}
   </div>`;
 }
 function row(e,extraId=null) {
