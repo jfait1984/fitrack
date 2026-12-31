@@ -1021,7 +1021,7 @@ dialog h3 {
 }
 .addWorkout {
   margin: 0 0 20px;
-  background: var(--panel);
+  background: var(--drawer);
   border: 1px solid var(--edge);
   border-radius: 12px;
   overflow: hidden;
@@ -1032,7 +1032,7 @@ dialog h3 {
   gap: 9px;
   padding: 13px;
   margin: 0;
-  background: var(--tint);
+  background: var(--drawer);
 }
 .addWorkout summary::-webkit-details-marker {
   display: none;
@@ -1119,11 +1119,12 @@ dialog h3 {
 .rates input[hidden] {display:none}
 .dayWorkout > i:last-child {transition:transform .18s ease}
 .dayWorkout[aria-expanded=true] > i:last-child {transform:rotate(90deg);color:var(--c0)}
-.workoutPanel {background:var(--inset);border-left:3px solid var(--c0);margin:0 12px 12px;border-radius:10px;overflow:hidden}
-.breakdownLine {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+.workoutPanel {background:var(--drawer);border-top:1px solid var(--line);container-type:inline-size;--line:color-mix(in srgb,var(--ink) 18%,var(--drawer));--muted:var(--secondary)}
+.workoutPanel .dailyAmount input {background:var(--panel);border-color:var(--line)}
+.breakdownLine {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 22px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
 .breakdownLine small {display:block;margin:4px 0}
 .breakdownLine + .breakdownLine {border-top:1px solid var(--line)}
-@media(max-width:500px){.workoutPanel{margin-inline:4px}.workoutPanel .item span:first-child{min-width:0;overflow-wrap:anywhere}.breakdownLine{padding:10px}}
+@media(max-width:500px){.workoutPanel .item span:first-child{min-width:0;overflow-wrap:anywhere}.breakdownLine{padding:10px}}
 .loadGuide {padding:12px 0}
 .loadStats {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0}
 .loadStats span {background:var(--field);border-radius:10px;padding:12px 2px;text-align:center}
@@ -1147,6 +1148,7 @@ dialog h3 {
   --tint: #2b243f;
   --soft: #211e36;
   --inset: #13131a;
+  --drawer: #322e46;
   --onAccent: #1c1530;
   --secondary: #bcbace;
   --positive: #19312f;
@@ -1167,6 +1169,7 @@ dialog h3 {
   --tint: #504268;
   --soft: #493d63;
   --inset: #302b44;
+  --drawer: #221e34;
   --onAccent: #201531;
   --secondary: #e4daef;
   --positive: #274448;
@@ -1195,6 +1198,7 @@ dialog h3 {
   --tint: #ece6ff;
   --soft: #f1edff;
   --inset: #f8f7fd;
+  --drawer: #e5e2f7;
   --onAccent: #ffffff;
   --secondary: #504960;
   --positive: #def7ef;
@@ -1275,16 +1279,36 @@ dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-t
  .energyHero .ring {width:145px;height:145px}
 }
 .breakdownLine.exerciseFooter {justify-content:flex-end;border-top:1px solid var(--line)}
-.workoutPanel .dailyAmount {align-items:flex-end;justify-content:flex-start}
-.dailyAmount > div {flex:1 1 150px;align-self:center}
-.dailyAmount label {flex:0 1 118px;font-size:13px}
-.dailyAmount input,.dailyAmount button {height:44px;box-sizing:border-box}
-.dailyAmount output {line-height:44px;font-weight:700;margin-right:auto}
-.dailyAmount button {margin:0;font-size:14px;justify-content:center}
-@media(max-width:640px){
-  .dailyAmount > div,.dailyAmount button {flex-basis:100%}
-  .dailyAmount label {flex:1}
+.workoutPanel :is(.breakdownLine,.exercise) {padding-inline:22px}
+.workoutPanel .dailyAmount {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto auto;
+  align-items:center;
+  gap:16px;
 }
+.dailyAmount label {display:flex;align-items:center;gap:10px;margin:0;font-size:13px}
+.dailyAmount input[type=number],.dailyAmount button {height:44px;box-sizing:border-box;margin:0}
+.dailyAmount input[type=number] {width:90px}
+.dailyAmount output {font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.dailyAmount button {font-size:14px;justify-content:center}
+@container (max-width:680px){
+  .workoutPanel :is(.breakdownLine,.exercise) {padding-inline:14px}
+  .workoutPanel .dailyAmount {grid-template-columns:1fr auto;gap:12px}
+  .dailyAmount > div,.dailyAmount button {grid-column:1/-1}
+  .dailyAmount input[type=number] {flex:1;max-width:140px}
+}
+.addWorkout {--line:color-mix(in srgb,var(--ink) 18%,var(--drawer))}
+.phasePicker {position:relative;margin:0;border:0;z-index:3}
+.phasePicker summary,.phasePicker button {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;font-weight:650;white-space:nowrap}
+.phasePicker summary {margin:0;padding:0 12px;border-radius:10px;background:var(--drawer);border:1px solid var(--edge);list-style:none}
+.phasePicker summary::-webkit-details-marker {display:none}
+.phasePicker summary i {transform:rotate(90deg)}
+.phasePicker[open] summary i {transform:rotate(-90deg)}
+.phasePicker > div {position:absolute;top:calc(100% + 6px);right:0;width:182px;padding:5px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:0 8px 28px #0003}
+.phasePicker button {width:100%;background:transparent;border:0;padding-inline:12px;color:var(--ink)}
+.phasePicker button[aria-pressed=true] {background:var(--drawer);color:var(--c0)}
+@media (hover:hover) and (pointer:fine){.phasePicker button:hover {background:var(--tint)}}
+@media(max-width:420px){.energyHero .head {padding-inline:12px;gap:5px}.energyHero h3 {font-size:19px}.phasePicker summary {padding:0 8px;font-size:13px}}
 </style>
   <script>
     function setTheme(mode) {
@@ -1730,7 +1754,10 @@ function dailyEnergy(a) {
       : left === 0
         ? "Target met"
         : fmt(-left) + " cal over";
-  return `<section class=energyHero><div class="flex head"><h3>Daily Energy</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
+  return `<section class=energyHero><div class="flex head"><h3>Daily Energy</h3><details class="phasePicker">
+ <summary aria-label="Active phase, ${phases[state.phase ?? 0]}">${phases[state.phase ?? 0]}${icon("chevron-right")}</summary>
+ <div>${phases.map((label,i)=>`<button aria-pressed="${i===(state.phase ?? 0)}" onclick="save({phase:${i}});document.querySelector('.phasePicker summary')?.focus({preventScroll:true})">${label}${i===(state.phase ?? 0)?icon("check"):""}</button>`).join("")}</div>
+</details></div>
 <div class=chart><div class=ring style="background:${ringPaint(currentMotion(a,goal)?.angles || ringSegments(a,goal))}">
 <div><strong>${fmt(total)}</strong><small>of ${fmt(goal)} cal</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
@@ -1916,6 +1943,28 @@ function saveRates(event) {
   save(changes);
   $("#rateStatus").textContent = "Settings saved";
 }
+
+function dismissPhase(event) {
+  const picker = document.querySelector(".phasePicker[open]");
+  if (picker && !picker.contains(event.target)) picker.open = false;
+}
+document.addEventListener("click", dismissPhase);
+document.addEventListener("focusin", dismissPhase);
+document.addEventListener("keydown", event => {
+  const picker = event.target.closest(".phasePicker");
+  if (!picker) return;
+  if (event.key === "Escape") {
+    picker.open = false;
+    picker.querySelector("summary").focus();
+  }
+  if (!["ArrowDown","ArrowUp"].includes(event.key)) return;
+  event.preventDefault();
+  picker.open = true;
+  const options = [...picker.querySelectorAll("button")];
+  const index = options.indexOf(event.target);
+  const step = event.key === "ArrowDown" ? 1 : -1;
+  options[index < 0 ? (step > 0 ? 0 : options.length-1) : (index+step+options.length)%options.length].focus();
+});
 </script>
   <script>const kinds = ["Weightlifting", "Walking", "Basketball", "Other", "NEAT"];
 const marks = ["dumbbell", "footprints", "ball", "activity", "flame"];
