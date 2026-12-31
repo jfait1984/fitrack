@@ -1460,7 +1460,7 @@ function historic(dt) {
   const ids = new Set(list(dt.getDay(), dt).map((e) => e.id));
   return Object.entries(state)
     .filter(
-      ([k, v]) => k.startsWith("log:" + key(dt) + ":") && v && !ids.has(v.id),
+      ([k, v]) => k.startsWith("log:" + key(dt) + ":") && v && (!k.includes(":extra:") || !extras(state["day:"+key(dt)]).some(x=>k.includes(":extra:"+x.id+":"))) && (k.includes(":extra:") || !ids.has(v.id)),
     )
     .map(([, v]) => v);
 }
@@ -1471,6 +1471,8 @@ const courtCalories = minutes => Math.round(minutes * courtRate());
 const dailyNeat = () => state.dailyNeat ?? 300;
 const plannedNeat = w => state.dailyNeat ?? w?.neat ?? 300;
 const walkingCalories = (miles) => Math.round(miles * walkRate());
+const extras = entry => entry?.extras ?? entry?.extraWalks ?? [];
+const recordedCost = (i,n) => i===1 ? walkingCalories(n) : i===2 ? courtCalories(n) : n;
 function energy(dt, p = state.phase ?? 0) {
   const d = dt.getDay(),
     [, rest, intake] = estimates(p,d);
@@ -1481,14 +1483,22 @@ function energy(dt, p = state.phase ?? 0) {
     ...state["day:" + key(dt)],
   };
   a.intake = state["food:" + p + ":" + key(dt)] ?? intake;
-  a.walk = walkingCalories(a.miles);
-  a.active = a.lift + a.walk + courtCalories(a.ball) + a.neat + a.other;
+  a.totals = fields.map(f=>a[f]);
+  a.calories = [a.lift, walkingCalories(a.miles), courtCalories(a.ball), a.other, a.neat];
+  for (const {workout,actual} of extras(a)) {
+    if (actual == null) continue;
+    a.totals[workout.type] += actual;
+    a.calories[workout.type] += recordedCost(workout.type,actual);
+  }
+  a.totalMiles = +a.totals[1].toFixed(4);
+  a.walk = a.calories[1];
+  a.active = a.calories.reduce((sum,n)=>sum+n,0);
   a.total = a.active + a.rest;
   a.balance = a.intake - a.total;
   return a;
 }
-function logged(e, dt = date) {
-  return state["log:" + key(dt) + ":" + e.id];
+function logged(e, dt = date, extraId=null) {
+  return state[logKey(e.id,extraId,dt)];
 }
 function summary(dt) {
   let d = dt.getDay(),
@@ -1510,8 +1520,8 @@ function summary(dt) {
       ? next.name + " · " + next.weight + " lb · " + next.reps
       : es.length
         ? "No lifts remaining"
-        : fmt(a.other) + " cal other · " + fmt(a.neat) + " cal NEAT",
-    a.miles + " mi walk · " + a.ball + " min ball",
+        : fmt(a.totals[3]) + " cal other · " + fmt(a.totals[4]) + " cal NEAT",
+    a.totalMiles + " mi walk · " + a.totals[2] + " min ball",
     fmt(a.active) + " active cal · " + signed(a.balance) + " net",
   ].join("\n");
 }
@@ -1590,7 +1600,7 @@ function render() {
       }).formatRange(week[0], week[6])
     : "";
   let calendar = `<div class="flex heading"><h1>${overview ? span : date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</h1>${tab===3?`<button onclick="date=new Date();selectDay(0)">Today</button><button aria-label="Previous week" onclick="move(-7)">${icon("chevron-left")}</button><button aria-label="Next week" onclick="move(7)">${icon("chevron-right")}</button>`:""}</div>
-<div class="week energyWeek"><button aria-pressed="${overview}" class="${overview ? "chosen" : ""}" onclick="selectWeek()"><small>Week</small>${icon("calendar-days")}</button>${week.map((dt, i) => `<button aria-pressed="${!overview && i === d}" class="${!overview && i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
+<div class="week energyWeek"><button aria-pressed="${overview}" class="${overview ? "chosen" : ""}" onclick="selectWeek()"><small>Week</small>${icon("calendar-days")}</button>${week.map((dt, i) => `<button aria-pressed="${!overview && i === d}" class="${!overview && i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${extras(state["day:"+key(dt)]).length || kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
   if (tab === 5) return buildView();
   if (tab === 3) {
     main.innerHTML = budget();
@@ -1616,7 +1626,7 @@ function render() {
                 dailyWorkout(j, dt)?.label ||
                 (actual[fields[j]] > 0 ? kind : null),
             )
-            .filter(Boolean);
+            .filter(Boolean).concat(extras(actual).map(x => x.workout.label));
           return `<button class=act onclick="selectDay(${i - d})"><span>${days[i]} ${dt.getDate()}</span><span>${esc(names.join(" · ") || "No workouts")}</span><b>${fmt(totals.active)} cal<small>Target ${fmt(weekdayGoal(i))}</small></b>${icon("chevron-right")}</button>`;
         })
         .join("")}</section>`;
@@ -1628,22 +1638,26 @@ function render() {
 <section><div class="flex head"><h3>Workouts · ${days[d]}</h3><button onclick="scheduleDay(${d})">Assign weekly</button></div>
 ${workoutDropdown()}
 ${
-  activeTypes
-    .map((i) => {
-      const w = dailyWorkout(i, date),
-        done = entry[fields[i]] != null && (entry[fields[i]] > 0 || !!entry["done" + i]),
-        value = done ? [a.lift, a.walk, courtCalories(a.ball), a.other, a.neat][i] : workoutCost(w);
+  [...activeTypes.map(i => ({i})), ...extras(entry).map(extra => ({i:extra.workout.type, extra}))]
+    .sort((x,y) => x.i-y.i)
+    .map(({i,extra}) => {
+      const extraId = extra?.id ?? null;
+      const rowId = extra ? "extra-"+extraId : i;
+      const w = extra?.workout || dailyWorkout(i, date),
+        done = extra ? extra.actual != null : entry[fields[i]] != null && (entry[fields[i]] > 0 || !!entry["done" + i]),
+        amount = done ? (extra ? extra.actual : a[fields[i]]) : w?.[fields[i]],
+        value = done ? recordedCost(i,amount) : workoutCost(w);
       const info = [
         w?.duration ? w.duration + " min" : "",
-        (done ? a.miles : w?.miles) + " mi",
-        (done ? a.ball : w?.ball) + " min",
+        amount + " mi",
+        amount + " min",
         w?.duration ? w.duration + " min" : "",
         "",
       ][i];
-      const expanded = main.querySelector('.dayWorkout[aria-expanded="true"]')?.dataset.slot === key(date)+"-"+i;
-      return `<div class=workoutLine>${w ? `<label class=completion><input type=checkbox aria-label="Complete ${esc(w.label)}" ${done ? "checked" : ""} onchange="completeWorkout(${i},this.checked)"></label>` : ""}<button class="act dayWorkout" aria-expanded="${expanded}" aria-controls="panel-${i}" data-slot="${key(date)}-${i}" onclick="toggleWorkout(this)">
+      const expanded = main.querySelector('.dayWorkout[aria-expanded="true"]')?.dataset.slot === key(date)+"-"+rowId;
+      return `<div class=workoutLine>${w ? `<label class=completion><input type=checkbox aria-label="Complete ${esc(w.label)}" ${done ? "checked" : ""} onchange="completeWorkout(${i},this.checked,undefined,${extraId})"></label>` : ""}<button class="act dayWorkout" aria-expanded="${expanded}" aria-controls="panel-${rowId}" data-slot="${key(date)}-${rowId}" onclick="toggleWorkout(this)">
  <span style="color:var(--c${[0, 1, 2, 4, 3][i]})">${icon(marks[i])}</span>
- <span>${esc(w?.label || kinds[i])}<small>${[w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small></span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${state[additionKey(i, date)] ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeAdded(${i})">${icon("x")}</button>` : ""}</div>${workoutPanel(i,w,a,done,value,es,count,expanded)}`;
+ <span>${esc(w?.label || kinds[i])}<small>${[extra ? "Extra "+kinds[i] : w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small></span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${extra || state[additionKey(i, date)] ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeAdded(${i},${extraId})">${icon("x")}</button>` : ""}</div>${workoutPanel(i,w,amount,done,value,es,count,expanded,rowId,extraId)}`;
     })
     .join("") || "<p>No workouts for this day.</p>"
 }
@@ -1668,9 +1682,12 @@ function toggleWorkout(button) {
   }
   if (!open) button.scrollIntoView({block:"nearest"});
 }
-function workoutPanel(i,w,a,done,value,es,count,expanded) {
+function workoutPanel(i,w,amount,done,value,es,count,expanded,rowId,extraId) {
   const plan = w ? workoutCost(w) : value;
-  const amount = done ? a[fields[i]] : w?.[fields[i]];
+  if (extraId != null && i===0) {
+    es = lifts(w.id);
+    count = es.filter(e=>logged(e,date,extraId)).length;
+  }
   const duration = w?.duration ? esc(w.duration)+" min · " : "";
   const formula = [
     duration+"Full session estimate",
@@ -1680,26 +1697,26 @@ function workoutPanel(i,w,a,done,value,es,count,expanded) {
     ({275:"Low",300:"Baseline",325:"High",350:"Very high"})[value] || "Custom NEAT"
   ][i];
   const sets = es.reduce((n,e)=>n+Number(e.sets),0);
-  return `<div class=workoutPanel id="panel-${i}" ${expanded?"":"hidden"}>
+  return `<div class=workoutPanel id="panel-${rowId}" ${expanded?"":"hidden"}>
     <div class=breakdownLine><div><b>${formula} · ${fmt(i===0||i===3?plan:value)} cal</b>
     ${done && value!==plan ? `<small>Planned ${fmt(plan)} cal · Recorded ${fmt(value)} cal</small>` : ""}
     ${w?.note ? `<small>${esc(w.note)}</small>` : ""}</div>
-    <button class=tag onclick="editDailyWorkout(${i})">${done?"Edit log":"Log actual"}</button></div>
+    <button class=tag onclick="editDailyWorkout(${i},${extraId})">${done?"Edit log":"Log actual"}</button></div>
     ${i===0 ? `<div class=breakdownLine><small>${es.length} exercises · ${sets} sets · ${count} of ${es.length} done</small>
-    ${w ? '<button class=tag onclick="edit()">+ Add exercise</button>' : ""}</div>
-    ${es.map(row).join("")}` : ""}
+    ${w ? '<button class=tag onclick="edit(undefined,' + extraId + ')">+ Add exercise</button>' : ""}</div>
+    ${es.map(e=>row(e,extraId)).join("")}` : ""}
   </div>`;
 }
-function row(e) {
-  let l = logged(e),
+function row(e,extraId=null) {
+  let l = logged(e,date,extraId),
     r = l?.reps || e.reps,
     w = l?.weight ?? e.weight;
-  return `<div class="exercise ${e.optional ? "optional" : ""}"><button class="tick ${l ? "done" : ""}" aria-label="${l ? "Undo" : "Log"} ${esc(e.name)}" onclick="${l ? "undo" : "quick"}(${e.id})">${icon("check")}</button><button class=item onclick="edit(${e.id})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
+  return `<div class="exercise ${e.optional ? "optional" : ""}"><button class="tick ${l ? "done" : ""}" aria-label="${l ? "Undo" : "Log"} ${esc(e.name)}" onclick="${l ? "undo" : "quick"}(${e.id},${extraId})">${icon("check")}</button><button class=item onclick="edit(${e.id},${extraId})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
 }
 const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
   const goal = weekdayGoal(date.getDay());
-  const values = [a.lift, a.walk, courtCalories(a.ball), a.neat, a.other];
+  const values = [0,1,2,4,3].map(i=>a.calories[i]);
   const total = values.reduce((sum, v) => sum + v, 0);
   const left = goal - Math.round(total);
   const status =
@@ -1779,7 +1796,7 @@ function commitEstimate(input) {
 }
 function ringSegments(a, goal) {
   const scale = Math.max(goal || 0, a.active, 1);
-  return [a.lift, a.walk, courtCalories(a.ball), a.neat, a.other].map(v => 360*v/scale);
+  return [0,1,2,4,3].map(i=>a.calories[i]).map(v => 360*v/scale);
 }
 function ringPaint(segments) {
   let sum = 0;
@@ -2304,19 +2321,21 @@ function targets() {
     (v) => save({ ["budget:" + phase]: [+v.rest, +v.intake] }),
   );
 }
-const logKey = (id) => "log:" + key(date) + ":" + id;
-const lookup = (id) => exercises().find((e) => e.id === id);
-async function undo(id) {
-  if (await askFi("Remove log?", "This removes the exercise entry for " + key(date) + ".", "Remove", true))
-    save({ [logKey(id)]: false });
+function logKey(id,extraId=null,dt=date) {
+  return "log:"+key(dt)+":"+(extraId==null ? "" : "extra:"+extraId+":")+id;
 }
-function quick(id) {
+const lookup = (id) => exercises().find((e) => e.id === id);
+async function undo(id,extraId=null) {
+  if (await askFi("Remove log?", "This removes the exercise entry for " + key(date) + ".", "Remove", true))
+    save({ [logKey(id,extraId)]: false });
+}
+function quick(id,extraId=null) {
   let e = lookup(id);
   if (/[<*?]/.test(e.reps + e.weight) || e.reps.split("-").length !== e.sets)
-    return edit(id);
-  save({ [logKey(id)]: e });
+    return edit(id,extraId);
+  save({ [logKey(id,extraId)]: e });
 }
-function edit(id) {
+function edit(id,extraId=null) {
   let e = lookup(id) || {
     id: Date.now(),
     name: "",
@@ -2327,7 +2346,7 @@ function edit(id) {
     reps: "",
     ladder: "",
   };
-  let l = logged(e),
+  let l = logged(e,date,extraId),
     video = /^https?:\/\//i.test(e.video)
       ? e.video
       : "https://www.youtube.com/results?search_query=" +
@@ -2350,7 +2369,7 @@ ${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form vi
       .filter((w) => w.type === 0)
       .map(
         (w) =>
-          `<option value="${w.id}" ${w.id === (e.workout || dailyWorkout(0, date)?.id) ? "selected" : ""}>${esc(w.label)}</option>`,
+          `<option value="${w.id}" ${w.id === (e.workout || extras(state["day:"+key(date)]).find(x=>x.id===extraId)?.workout.id || dailyWorkout(0, date)?.id) ? "selected" : ""}>${esc(w.label)}</option>`,
       )
       .join("")}</select></label>
 <button value=plan>Save exercise</button></details>
@@ -2376,7 +2395,7 @@ ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":
       if (action === "log") {
         if (!/^\d+(-\d+)*$/.test(done))
           throw Error("Separate completed sets with dashes, like 8-8-7.");
-        changes[logKey(id)] = { ...e, reps: done, weight: actual };
+        changes[logKey(id,extraId)] = { ...e, reps: done, weight: actual };
       }
       save(changes);
     },
@@ -2613,9 +2632,13 @@ async function init() {
   }
 }
 init();
-function editSport(walking) {
+function editSport(walking, extraId = null) {
   const i = walking ? 1 : 2, w = dailyWorkout(i,date), a = energy(date);
   if (w && !a[fields[i]] && !state["day:"+key(date)]?.["done"+i]) a[fields[i]] = w[fields[i]];
+  if (extraId != null) {
+    const session = extras(a).find(x=>x.id===extraId);
+    a[fields[i]] = session.actual ?? session.workout[fields[i]];
+  }
   popup(
     (walking ? "Walking" : "Basketball") + " · " + key(date),
     (walking
@@ -2624,7 +2647,7 @@ function editSport(walking) {
       : number("ball", "Minutes played", a.ball)) +
       "<button class=primary>Save as completed</button>",
     (v) => {
-      completeWorkout(i,true,+v[fields[i]]);
+      completeWorkout(i,true,+v[fields[i]],extraId);
     },
   );
   if (walking) {
@@ -2655,8 +2678,13 @@ function workoutDropdown() {
   return `<details class=addWorkout><summary>${icon("plus")} Add Workout ${icon("chevron-right")}</summary>
  ${options.length ? options.map((w) => `<button class=act onclick="addSavedWorkout(${w.id})"><span style="color:var(--c${[0, 1, 2, 4, 3][w.type]})">${icon(marks[w.type])}</span><span>${esc(w.label)}<small>${kinds[w.type]}</small></span><b>${fmt(workoutCost(w))} cal</b></button>`).join("") : "<p>Save a workout in Workout Builder to see it here.</p>"}</details>`;
 }
-function completeWorkout(i, checked, amount) {
+function completeWorkout(i, checked, amount, extraId = null) {
   const k = "day:" + key(date), entry = {...state[k]}, w = dailyWorkout(i,date);
+  if (extraId != null) {
+    entry.extras = extras(entry).map(x => x.id === extraId
+      ? {...x, actual: checked ? (amount ?? (i===4 ? plannedNeat(x.workout) : x.workout[fields[i]])) : null} : x);
+    return save({[k]:entry});
+  }
   if (checked) {
     entry[fields[i]] = amount ?? (i === 4 ? plannedNeat(w) : w[fields[i]]);
     if (w) entry["done"+i] = w;
@@ -2666,31 +2694,21 @@ function completeWorkout(i, checked, amount) {
   }
   save({[k]:entry});
 }
-async function addSavedWorkout(id) {
-  const w = state["workout:" + id];
-  if (!w) return;
-  const i = w.type,
-    field = fields[i],
-    k = "day:" + key(date),
-    entry = state[k] || {},
-    item = additionKey(i, date);
-  const current = dailyWorkout(i, date);
-  if (
-    (entry[field] != null || (current && current.id !== id)) &&
-    !await askFi("Replace workout?", "This replaces the " + kinds[i] + " entry for " + key(date) + " only.", "Replace")
-  )
-    return;
-  const previous = state[item] ? state[item].previous : (entry[field] ?? null);
-  const previousDone = state[item] ? state[item].previousDone ?? null : entry["done"+i] ?? null;
-  const next = {...entry};
-  delete next[field];
-  delete next["done"+i];
-  save({
-    [item]: { workout: w, previous, previousDone },
-    [k]: next,
-  });
+function addSavedWorkout(id) {
+  const workout = state["workout:"+id];
+  if (!workout) return;
+  const k = "day:"+key(date), entry = state[k] || {};
+  save({[k]:{...entry, extras:[...extras(entry),{id:uid(),workout,actual:null}]}});
 }
-async function removeAdded(i) {
+async function removeAdded(i, extraId = null) {
+  if (extraId != null) {
+    const k = "day:" + key(date);
+    if (await askFi("Remove workout?", "Only this extra workout will be removed from " + key(date) + ".", "Remove", true)) {
+      const entry = state[k];
+      save({[k]:{...entry, extras:extras(entry).filter(x=>x.id!==extraId)}});
+    }
+    return;
+  }
   const item = additionKey(i, date),
     k = "day:" + key(date),
     entry = { ...state[k] };
@@ -2706,15 +2724,17 @@ async function removeAdded(i) {
   else entry[fields[i]] = previous;
   save({ [k]: entry, [item]: false });
 }
-function editDailyWorkout(i) {
-  if (i === 1 || i === 2) return editSport(i === 1);
+function editDailyWorkout(i, extraId = null) {
+  if (i === 1 || i === 2) return editSport(i === 1, extraId);
   const k = "day:" + key(date),
     field = fields[i];
-  popup(
-    dailyWorkout(i, date)?.label || kinds[i],
-    number("calories", kinds[i] + " · cal", (state[k]?.["done"+i] ? energy(date)[field] : energy(date)[field] || (i===4 ? plannedNeat(dailyWorkout(i,date)) : dailyWorkout(i,date)?.[field]) || 0)) +
+  const extra = extras(state[k]).find(x=>x.id===extraId);
+  const w = extra?.workout || dailyWorkout(i,date);
+  const amount = extra ? extra.actual : state[k]?.[field];
+  popup(w?.label || kinds[i],
+    number("calories", kinds[i] + " · cal", amount ?? (w ? workoutCost(w) : 0)) +
       "<button class=primary>Save as completed</button>",
-    (v) => completeWorkout(i,true,+v.calories),
+    (v) => completeWorkout(i,true,+v.calories,extraId),
   );
 }
 
