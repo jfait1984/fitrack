@@ -1378,6 +1378,7 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .lbArrows button:active {background:var(--c0);color:var(--onAccent)}
 .lbArrows i {width:16px;height:16px;transform:rotate(90deg)}
 .lbArrows button+button i {transform:rotate(-90deg)}
+.liftThumb.findForm {font-size:10px;font-weight:600;color:var(--c0);align-content:center;gap:3px;text-decoration:none}
 </style>
   <script>
     function setTheme(mode) {
@@ -1808,7 +1809,10 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
 function liftThumbnail(e) {
   const clip = formClip(e.video);
   const href = clip?.href;
-  if (!href) return `<span class="liftThumb" aria-hidden="true">${icon("dumbbell")}</span>`;
+  if (!href) {
+    const search=encodeURIComponent(e.name+" "+(e.note||"")+" exercise form");
+    return `<a class="liftThumb findForm" href="https://www.youtube.com/results?search_query=${esc(search)}" target="_blank" rel="noopener noreferrer" aria-label="Search YouTube for ${esc(e.name)} form"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Find video</a>`;
+  }
   return `<a class="liftThumb" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(e.name)} form video">
     ${clipImage(clip)}
     ${icon("circle-play")}
@@ -2324,8 +2328,13 @@ function formClip(value) {
     return {href:u.href,image:poster?"https://cdn.muscleandstrength.com/sites/default/files/"+poster+".jpg":""};
   }catch{return null}
 }
+function retryPoster(img){
+  if(img.src.endsWith("/mqdefault.jpg")) img.src=img.src.replace("/mqdefault.jpg","/hqdefault.jpg");
+  else if(img.src.endsWith("/hqdefault.jpg")) img.src=img.src.replace("i.ytimg.com","img.youtube.com").replace("/hqdefault.jpg","/0.jpg");
+  else img.remove();
+}
 function clipImage(clip){
-  return clip.image ? `<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(clip.image)}" onerror="this.remove()">` : "";
+  return clip.image ? `<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(clip.image)}" onerror="retryPoster(this)">` : "";
 }
 function videoEmbed(value) {
   const clip=formClip(value);
