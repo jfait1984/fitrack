@@ -2301,6 +2301,8 @@ function edit(id,extraId=null) {
     reps: "",
     ladder: "",
   };
+  const workout = e.workout ?? (extraId == null ? dailyWorkout(0,date)?.id :
+    extras(state["day:"+key(date)]).find(x=>x.id===extraId)?.workout.id);
   const video = /^https?:\/\//i.test(e.video)
       ? e.video
       : "https://www.youtube.com/results?search_query=" +
@@ -2318,13 +2320,6 @@ ${field("name", "Exercise", e.name, "text", "required")}
 <p>* Try next time · &lt; Hold one week · ? Consider replacing · 0 lb = bodyweight</p>
 ${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
 <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
-<label>Weightlifting workout<select name=workout required>${workouts()
-      .filter((w) => w.type === 0)
-      .map(
-        (w) =>
-          `<option value="${w.id}" ${w.id === (e.workout || extras(state["day:"+key(date)]).find(x=>x.id===extraId)?.workout.id || dailyWorkout(0, date)?.id) ? "selected" : ""}>${esc(w.label)}</option>`,
-      )
-      .join("")}</select></label>
 <button class=primary value=plan>Save exercise</button></details>
 ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":")[1]} · ${esc(v.weight)} lb · ${esc(v.reps)}</p>`).join("") : ""}`,
     (v) => {
@@ -2340,7 +2335,7 @@ ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":
         sets: +v.sets,
         optional: !!v.optional,
         day: -1,
-        workout: +v.workout,
+        workout,
         order: e.order ?? 999,
       };
       save({ ["ex:" + e.id]: next });
