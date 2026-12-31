@@ -1242,6 +1242,41 @@ dialog h3 {
 .fiConfirm .primary {background:var(--signal)}
 .fiConfirm button:focus-visible {outline:2px solid var(--c0);outline-offset:2px}
 dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-top:8px;display:flex}
+.rates input, .rates select { height: 46px; }
+.rates select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 19px center, right 13px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+.estimates table {min-width:900px;table-layout:auto;font-size:14px}
+.estimates th:first-child {position:sticky;left:0;background:var(--panel);width:52px;z-index:1;padding-inline:7px}
+.estimates tfoot th:first-child {background:var(--tint)}
+.estimates th:last-child {width:auto}
+.estimates thead th {font-size:12px;white-space:nowrap}
+.estimates td,.estimates th {text-align:center;padding:9px 4px}
+.estimates input {width:68px;min-width:62px;text-align:center;padding:8px 3px;font-size:16px}
+.estimates input.manual {border-color:var(--c0)}
+.estimates td:nth-child(9),.estimates th:nth-child(9) {border-left:1px solid var(--edge)}
+.energyHero .legend .flex {flex-wrap:nowrap;gap:6px}
+.energyHero .legend small {display:block;font-size:12px;color:var(--muted)}
+.energyHero .legend b {white-space:nowrap;font-variant-numeric:tabular-nums}
+.energyHero .legend b span {color:var(--muted);font-weight:400}
+@media(max-width:520px){
+ .energyHero .chart {gap:12px;margin-inline:12px}
+ .energyHero .legend {font-size:12px}
+ .energyHero .legend small {font-size:11px}
+ .energyHero .ring {width:36cqw;height:36cqw}
+}
+@media(max-width:380px){
+ .energyHero .chart {flex-direction:column}
+ .energyHero .legend {width:100%;max-width:none}
+ .energyHero .ring {width:145px;height:145px}
+}
 </style>
   <script>
     function setTheme(mode) {
@@ -1715,7 +1750,9 @@ function row(e,extraId=null) {
 }
 const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
-  const goal = weekdayGoal(date.getDay());
+  const plan = activityPlan(state.phase ?? 0,date.getDay());
+  const goal = plan.active;
+  const targets = [plan.lift,plan.walk,plan.court,plan.neat,plan.other];
   const values = [0,1,2,4,3].map(i=>a.calories[i]);
   const total = values.reduce((sum, v) => sum + v, 0);
   const left = goal - Math.round(total);
@@ -1730,17 +1767,41 @@ function dailyEnergy(a) {
 <div><strong>${fmt(total)}</strong><small>of ${fmt(goal)} cal</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
 <button class=ringTarget onclick="editActiveGoal()">Edit target</button></div></div>
-<div class=legend>${values.map((v, i) => `<div class=flex><em style="background:var(--c${i})"></em>${["Weightlifting", "Walking", "Basketball", "NEAT", "Other"][i]}<b>${fmt(v)}</b></div>`).join("")}</div></div>
+<div class=legend><small>Completed / Target · cal</small>${values.map((v, i) => `<div class=flex><em style="background:var(--c${i})"></em><span>${["Weightlifting", "Walking", "Basketball", "NEAT", "Other"][i]}${i===1||i===2 ? `<small>${i===1?a.totalMiles+" / "+plan.miles+" mi":a.totals[2]+" / "+plan.minutes+" min"}</small>`:""}</span><b>${fmt(v)} <span>/ ${fmt(targets[i])}</span></b></div>`).join("")}</div></div>
 <div class=energyTotals><div class=stats>${["Resting", "Total burn", "Intake"].map((t, i) => `<span>${t}<b>${fmt([a.rest, a.total, a.intake][i])}</b></span>`).join("")}</div>
 <div class="flex balance">Estimated ${a.balance < 0 ? "deficit" : "surplus"}<b>${signed(a.balance)} cal</b></div></div></section>`;
 }
+function activityPlan(p,d, draft={}) {
+  const base = state["budget:"+p] || defaults[p];
+  const read = (k,fallback) => draft[k] ?? state[`estimate:${p}:${d}:${k}`] ?? fallback;
+  const lift = read("lift",[350,0,300,325,300,300,0][d]);
+  const miles = read("miles",d===1||d===6 ? 5 : 4);
+  const minutes = read("minutes",15), other = read("other",0);
+  const walk = walkingCalories(miles), court = courtCalories(minutes), neat = dailyNeat();
+  const sum = lift + walk + court + neat + other;
+  const override = read(0,false);
+  const active = draft.auto || override===false ? sum : override;
+  const rest = read(1,base[0]), intake = read(2,base[1]), tdee = active+rest;
+  return {lift,miles,walk,minutes,court,neat,other,active,rest,tdee,intake,net:intake-tdee,sum};
+}
 function estimates(p,d) {
-  const [rest,intake] = state["budget:"+p] || defaults[p];
-  const lift = [350,0,300,325,300,300,0][d];
-  const active = lift + walkingCalories(lift ? 4 : 5) + courtCalories(15) + dailyNeat();
-  return [active,rest,intake].map(
-    (value,c) => state[`estimate:${p}:${d}:${c}`] ?? value
-  );
+  const {active,rest,intake} = activityPlan(p,d);
+  return [active,rest,intake];
+}
+const energyColumns = [
+  ["lift","🏋️","Weightlifting","cal","lift"],["miles","🚶","Walking","Distance (mi)","miles"],
+  ["walk","🔥","Walking","cal"],["minutes","🏀","Basketball","min","minutes"],
+  ["court","🔥","Basketball","cal"],["neat","⚡","NEAT","cal"],["other","✦","Other","cal","other"],
+  ["active","🔥","Active","cal","0"],["rest","🌙","Resting","cal","1"],["tdee","⌚","TDEE","cal"],
+  ["intake","🍽️","Intake","cal","2"],["net","⚖️","Surplus+/", "Deficit-"]
+];
+function estimateRow(day,d) {
+  const plan=activityPlan(phase,d);
+  return `<tr data-day="${d}"><th scope=row>${day}</th>${energyColumns.map(([name,,label,unit,k])=>{
+    if (!k) return "<td></td>";
+    const decimal=name==="miles" || name==="minutes";
+    return `<td><input aria-label="${day} ${label} ${unit}" type=number inputmode="${decimal?'decimal':'numeric'}" min=0 step="${decimal?'any':1}" required value="${plan[name]}" data-col="${k}" onfocus="this.select()"></td>`;
+  }).join("")}</tr>`;
 }
 function setNeatLevel(select) {
   const input = select.form.elements.dailyNeat;
@@ -1751,13 +1812,14 @@ function setNeatLevel(select) {
 function budget() {
   const levels = [["Low",275],["Baseline",300],["High",325],["Very high",350]];
   const custom = !levels.some(([,value]) => value === dailyNeat());
-  const columns = ["Active","Resting","Intake"];
+
   return `<section class="pad estimates"><div class="flex head"><h3>Energy estimates</h3><small>cal / day</small></div>
   <div class="flex tabs">${phases.map((p,i)=>`<button onclick="phase=${i};render()" aria-pressed="${i===phase}" class="${i===phase?'chosen':''}">${p}</button>`).join("")}</div>
   <div class=estimateScroll><table oninput="updateEstimates()" onchange="commitEstimate(event.target)" onkeydown="if(event.key==='Enter')event.target.blur()">
-  <thead><tr><th>📅<br>Day</th><th>🔥<br>Active</th><th>🌙<br>Resting</th><th>⌚<br>TDEE</th><th>🍽️<br>Intake</th><th>⚖️<br>Surplus+/<wbr>Deficit-</th></tr></thead>
-  <tbody>${days.map((day,d)=>`<tr><th scope=row>${day}</th>${estimates(phase,d).map((v,c)=>`${c===2?"<td></td>":""}<td><input aria-label="${day} ${columns[c]}" type=number inputmode=numeric min=0 step=1 required value="${v}" data-key="estimate:${phase}:${d}:${c}" onfocus="this.select()"></td>`).join("")}<td></td></tr>`).join("")}</tbody>
-  <tfoot><tr><th scope=row>Avg</th><td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>
+  <thead><tr><th>📅<br>Day</th>${energyColumns.map(([,emoji,label,unit])=>`<th scope=col>${emoji}<br>${label}<br>${unit}</th>`).join("")}</tr></thead>
+  <tbody>${days.map(estimateRow).join("")}</tbody>
+  <tfoot><tr><th scope=row>Avg</th>${"<td></td>".repeat(energyColumns.length)}</tr></tfoot></table></div>
+  <small id=manualNote hidden>Highlighted Active targets are manual. Changing an activity resets that day to its total. Saving new global rates resets manual targets across phases.</small>
   </section>
   <section class="pad rates"><h3>Global activity estimates</h3>
   <form onsubmit="saveRates(event)">
@@ -1773,24 +1835,46 @@ function budget() {
   </form></section>`;
 }
 function updateEstimates() {
-  const table = $(".estimates table"), sums = [0,0,0,0,0];
+  const table = $(".estimates table"), sums = energyColumns.map(()=>0);
+  let manual=false;
   for (const row of table.tBodies[0].rows) {
-    const values = Array.from(row.querySelectorAll("input"), input =>
-      input.validity.valid ? input.valueAsNumber : +input.defaultValue);
-    values.push(values[2]-values[0]-values[1]);
-    values.splice(2,0,values[0]+values[1]);
-    row.cells[3].textContent = fmt(values[2]);
-    row.cells[5].textContent = signed(values[4]);
-    values.forEach((n,i)=>sums[i]+=n);
+    const draft={};
+    for(const input of row.querySelectorAll("input")) {
+      const k=input.dataset.col;
+      if (!input.validity.valid) continue;
+      if (k==="0" && document.activeElement!==input) continue;
+      draft[k]=input.valueAsNumber;
+      if (isNaN(+k) && input.value!==input.defaultValue) draft.auto=true;
+    }
+    const plan=activityPlan(phase,+row.dataset.day,draft);
+    energyColumns.forEach(([name,,,,k],i)=>{
+      const cell=row.cells[i+1], n=plan[name];
+      sums[i]+=n;
+      if(!k) cell.textContent=name==="net"?signed(n):fmt(n);
+      if(name==="active"){
+        const input=cell.firstElementChild;
+        if(document.activeElement!==input) input.value=n;
+        input.classList.toggle("manual",n!==plan.sum);
+        manual ||= n!==plan.sum;
+      }
+    });
   }
-  sums.forEach((n,i)=>table.tFoot.rows[0].cells[i+1].textContent =
-    (i===4 ? signed : fmt)(Math.round(n/7)));
+  $("#manualNote").hidden=!manual;
+  sums.forEach((n,i)=>{
+    const name=energyColumns[i][0];
+    table.tFoot.rows[0].cells[i+1].textContent = ["miles","minutes"].includes(name)
+      ? +(n/7).toFixed(2) : (name==="net"?signed:fmt)(Math.round(n/7));
+  });
 }
 function commitEstimate(input) {
-  if (!input.validity.valid) input.value = input.defaultValue;
+  const d=+input.closest("tr").dataset.day, k=input.dataset.col;
+  const prefix=`estimate:${phase}:${d}:`;
+  if (!input.validity.valid) input.value=activityPlan(phase,d)[energyColumns.find(c=>c[4]===k)[0]];
   else {
-    input.defaultValue = input.value;
-    save({[input.dataset.key]:input.valueAsNumber},false);
+    input.defaultValue=input.value;
+    const changes={[prefix+k]:input.valueAsNumber};
+    if ((isNaN(+k) && typeof state[prefix+"0"]==="number") || (k==="0" && input.valueAsNumber===activityPlan(phase,d).sum)) changes[prefix+"0"]=false;
+    save(changes,false);
   }
   updateEstimates();
 }
@@ -1871,9 +1955,17 @@ function celebrateGoal() {
   setTimeout(()=>layer.remove(),2400);
 }
 
-function saveRates(event) {
+async function saveRates(event) {
   event.preventDefault();
   const changes = Object.fromEntries(Array.from(new FormData(event.target), ([k,v])=>[k,Number(v)]));
+  if(changes.walkRate!==walkRate() || changes.courtRate!==courtRate() || changes.dailyNeat!==dailyNeat()){
+    const manual = Object.keys(state).filter(k=>/^estimate:[012]:[0-6]:0$/.test(k) && typeof state[k]==="number");
+    if(manual.some(k=>{
+      const [,p,d]=k.split(":");
+      return state[k]!==activityPlan(+p,+d).sum;
+    }) && !await askFi("Recalculate daily targets?", "Saving global rates will replace manual Active targets in all phases with the new activity totals.", "Recalculate")) return;
+    for (const k of manual) changes[k]=false;
+  }
   save(changes);
   $("#rateStatus").textContent = "Settings saved";
 }
