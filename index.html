@@ -1122,6 +1122,17 @@ dialog h3 {
 .breakdownLine small {display:block;margin:4px 0}
 .breakdownLine + .breakdownLine {border-top:1px solid var(--line)}
 @media(max-width:500px){.workoutPanel{margin-inline:4px}.workoutPanel .item span:first-child{min-width:0;overflow-wrap:anywhere}.breakdownLine{padding:10px}}
+.loadGuide {padding:12px 0}
+.loadStats {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0}
+.loadStats span {background:#262535;border-radius:10px;padding:12px 2px;text-align:center}
+.loadStats small,.loadGuide>small,.loadDisplay>small {display:block;margin:5px 0 8px}
+.loadStats span:nth-child(2) b {color:var(--c0)}
+.loadStats span:last-child b {color:var(--c1)}
+.loadGuide .weightSteps button {min-height:42px;padding:8px 11px}
+.loadGuide .loadError {color:#ffbb85}
+.loadDisplay {margin-bottom:18px}
+.loadGuide .customLoad[hidden] {display:none}
+@media(max-width:440px){.loadStats small{font-size:11px}.loadStats b{font-size:14px}.loadGuide button{font-size:13px}}
 </style>
   <header>
     <div class="wrap flex">
@@ -1600,7 +1611,7 @@ function dailyEnergy(a) {
         ? "Target met"
         : fmt(-left) + " cal over";
   return `<section class=energyHero><div class="flex head"><h3>Daily Energy${workoutWeek?`<small>${date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</small>`:""}</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
-<div class=chart><div class=ring style="background:${ringPaint(ringSegments(a,goal))}">
+<div class=chart><div class=ring style="background:${ringPaint(currentMotion(a,goal)?.angles || ringSegments(a,goal))}">
 <div><strong>${fmt(total)}</strong><small>of ${fmt(goal)} cal</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
 <button class=ringTarget onclick="editActiveGoal()">Edit target</button></div></div>
@@ -1688,25 +1699,39 @@ function ringPaint(segments) {
   return `conic-gradient(${stops.join(",")},#383749 ${sum}deg 360deg)`;
 }
 
-function animateEnergy(before, previous) {
-  const ring = $(".ring");
-  if (!ring || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+let ringMotion;
+function currentMotion(a, goal) {
+  return ringMotion?.day === key(date) && ringMotion.goal === goal &&
+    ringMotion.total === a.active ? ringMotion : null;
+}
+
+function animateEnergy(before) {
   const goal = weekdayGoal(date.getDay()), after = energy(date);
-  const from = previous?.angles || ringSegments(before, goal);
+  const prior = currentMotion(before, goal);
+  ringMotion = null;
+  if (!$(".ring") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = prior?.angles || ringSegments(before, goal);
   const to = ringSegments(after, goal);
+  const motion = ringMotion = {
+    day: key(date), goal, total: after.active, angles: from,
+    celebrate: goal > 0 && after.active >= goal && (before.active < goal || prior?.celebrate)
+  };
   const start = performance.now();
-  ring.celebrate = after.active >= goal && goal > 0 &&
-    (before.active < goal || previous?.celebrate);
   function frame(now) {
-    if (!ring.isConnected) return;
-    const t = Math.min(1, Math.max(0, (now - start) / 1650));
+    if (ringMotion !== motion) return;
+    const ring = $(".ring");
+    if (!ring || !currentMotion(energy(date), weekdayGoal(date.getDay()))) {
+      ringMotion = null;
+      return;
+    }
+    const t = Math.min(1, Math.max(0, (now-start)/1650));
     const eased = t*t*(3-2*t);
-    ring.angles = to.map((end,i) => from[i] + eased*(end-from[i]));
-    ring.style.background = ringPaint(ring.angles);
+    motion.angles = to.map((end,i) => from[i]+eased*(end-from[i]));
+    ring.style.background = ringPaint(motion.angles);
     if (t < 1) requestAnimationFrame(frame);
-    else if (ring.celebrate) {
-      ring.celebrate = false;
-      celebrateGoal();
+    else {
+      ringMotion = null;
+      if (motion.celebrate) celebrateGoal();
     }
   }
   frame(start);
@@ -1867,7 +1892,7 @@ function addMovement(e = {}) {
   el.dataset.id = e.id || uid();
   el.innerHTML = `<div class=flex><b>Exercise</b><button type=button aria-label="Remove exercise" onclick="dirty=true;this.closest('fieldset').remove()">${icon("x")}</button></div>
  ${field("exercise", "Name", e.name, "text", "required")}
- <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("weight", "Planned lb", e.weight ?? "0", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
+ <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${currentField(e)}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
  <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
  <details class=progressForm><summary>Progression &amp; form</summary>${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
   $("#movements").append(el);
@@ -1919,6 +1944,7 @@ function saveWorkout(ev) {
         range: v.range,
         reps: v.reps,
         weight: v.weight,
+        currentWeight: v.currentWeight,
         optional: el.querySelector("[name=optional]").checked,
         ladder: v.ladder,
         note: v.formNote,
@@ -2028,27 +2054,99 @@ function videoEmbed(value) {
     return `<div class=formClip><iframe loading="lazy" title="Exercise form video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen src="https://www.youtube-nocookie.com/embed/${id}${seconds ? "?start="+seconds : ""}"></iframe><a target="_blank" rel="noopener" href="${esc(u.href)}">Open on YouTube ↗</a></div>`;
   } catch { return ""; }
 }
+function weightList(raw) {
+  return [...new Set(String(raw||"").split(",").map(s=>s.trim())
+    .filter(s=>/^\d+(\.\d+)?$/.test(s)).map(Number))].sort((a,b)=>a-b);
+}
+function currentLoad(e) {
+  if (!String(e.weight).endsWith("*")) return Number(e.weight ?? 0);
+  return e.currentWeight ?? weightList(e.ladder).filter(n=>n<parseFloat(e.weight)).pop() ?? "";
+}
+function currentField(e) {
+  return field("currentWeight","Current lb",currentLoad(e),"number",
+    'min=0 step=any inputmode=decimal placeholder="Set current"'+(String(e.weight).endsWith("*")?"":" required"));
+}
 function weightGuide(e) {
-  return field("ladder","Weight progression · lb",e.ladder,"text",'placeholder="40, 45, 50, 52.5, 55"') +
-    `<small>Separate weights with commas, lightest to heaviest. Tap a weight to set it as planned. Add * in Planned lb to try it next time (e.g. 52.5*).</small>
-    <div class=weightSteps>${weightButtons(e.ladder,e.weight)}</div>`;
+  return `<div class=loadGuide>
+    <input type=hidden name=ladder value="${esc(e.ladder||"")}">
+    <input type=hidden name=weight value="${esc(e.weight??"0")}">
+    <b>Weight progression</b>
+    <div class=loadDisplay aria-live=polite>${loadDisplay(currentLoad(e),e.weight,e.ladder)}</div>
+    <small>Set next target from current weight</small>
+    <div class=weightSteps>
+    <button type=button onclick="changeLoad(this,'raise',2.5)">+2.5 lb</button>
+    <button type=button onclick="changeLoad(this,'raise',5)">+5 lb</button>
+    <button type=button onclick="customLoad(this)">Custom</button></div>
+    <div class=customLoad hidden><label>Weight · lb<input type=text inputmode=decimal placeholder="57.5" onkeydown="if(event.key==='Enter'){event.preventDefault();this.closest('.customLoad').querySelector('button').click()}"></label>
+    <button type=button onclick="changeLoad(this,'custom')">Set target</button>
+    <button type=button onclick="changeLoad(this,'add')">Add to list</button></div>
+    <small class=loadError role=alert></small>
+  </div>`;
 }
-function weightButtons(ladder,weight) {
-  return String(ladder||"").split(",").map(v=>v.trim()).filter(v=>/^\d+(\.\d+)?$/.test(v))
-    .map(v=>`<button type=button aria-pressed="${parseFloat(weight)===Number(v)}" onclick="pickWeight(this)">${v} lb</button>`).join("");
+function loadDisplay(current,weight,ladder) {
+  const target = String(weight).endsWith("*") ? parseFloat(weight) : null;
+  const list = weightList(ladder);
+  const previous = current==="" ? null : list.filter(n=>n<Number(current)).pop();
+  const units = n => n==null || n==="" ? "—" : Number(n)+" lb";
+  return `<div class=loadStats>${["Previous","Current","Next target"].map((label,i)=>
+    `<span><small>${label}</small><b>${units([previous,current,target][i])}</b></span>`).join("")}</div>
+    ${target!=null ? `<div class=weightSteps><button type=button class=primary onclick="changeLoad(this,'promote')">Make ${target} lb current</button><button type=button onclick="changeLoad(this,'clear')">Clear target</button></div>` : ""}
+    <div class=weightSteps>${weightList([...list,current,target].join(",")).map(n=>
+      `<button type=button aria-pressed="${current!=="" && n===Number(current)}" onclick="changeLoad(this,'pick',${n})">${n} lb</button>`).join(" ")}
+      <button type=button onclick="customLoad(this)">+ Add weight</button></div>
+    <small>Tap a weight to set it as current.</small>`;
 }
-function pickWeight(btn) {
-  const input=btn.closest("fieldset,form").querySelector("[name=weight]");
-  input.value=btn.textContent.split(" ")[0];
-  input.dispatchEvent(new Event("input",{bubbles:true}));
+function customLoad(btn) {
+  const box=btn.closest(".loadGuide").querySelector(".customLoad");
+  box.hidden=!box.hidden;
+  if (!box.hidden) box.querySelector("input").focus();
+}
+function changeLoad(el,action,n) {
+  const root=el.closest("fieldset,form");
+  const input=root.querySelector("[name=currentWeight]");
+  const weight=root.querySelector("[name=weight]");
+  const ladder=root.querySelector("[name=ladder]");
+  const error=root.querySelector(".loadError");
+  const custom=root.querySelector(".customLoad");
+  const current=input.value;
+  const target=weight.value.endsWith("*") ? parseFloat(weight.value) : null;
+  error.textContent="";
+  if (action==="custom" || action==="add") {
+    const value=custom.querySelector("input").value.trim();
+    if (!/^\d+(\.\d+)?$/.test(value) || !Number.isFinite(+value)) {
+      error.textContent="Enter a weight such as 57.5.";
+      return;
+    }
+    n=Number(value);
+    custom.hidden=true;
+    custom.querySelector("input").value="";
+  }
+  if (action==="raise" || action==="clear") {
+    if (current==="" || !input.validity.valid) {
+      error.textContent="Enter your current weight first.";
+      input.focus();
+      return;
+    }
+    n=action==="clear" ? +current : Number((+current+n).toFixed(4));
+  }
+  if (action==="promote") n=target;
+  if (action==="manual") {
+    if (target===null || (current!=="" && +current===target)) weight.value=current;
+  } else {
+    const list=weightList([ladder.value,current,n].join(","));
+    const extra=ladder.value.split(",").filter(s=>s.trim() && !/^\d+(\.\d+)?$/.test(s.trim()));
+    ladder.value=[...list,...extra].join(",");
+    if (["pick","promote","clear"].includes(action)) {
+      input.value=weight.value=String(n);
+    } else if (action!=="add") weight.value=String(n)+(current!=="" && n===+current?"":"*");
+    weight.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  root.querySelector(".loadDisplay").innerHTML=loadDisplay(input.value,weight.value,ladder.value);
 }
 document.addEventListener("input",event=>{
   const input=event.target;
-  if (!["video","weight","ladder"].includes(input.name)) return;
-  const root=input.closest("fieldset,form");
-  if (!root?.querySelector(".weightSteps")) return;
-  if (input.name==="video") root.querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
-  else root.querySelector(".weightSteps").innerHTML=weightButtons(root.querySelector("[name=ladder]").value,root.querySelector("[name=weight]").value);
+  if(input.name==="currentWeight") changeLoad(input,"manual");
+  if(input.name==="video") input.closest("fieldset,form").querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
 });
 </script>
   <script>const field = (name, label, v = "", type = "text", extra = "") =>
@@ -2142,7 +2240,7 @@ function edit(id) {
 ${!bank && id !== undefined ? `<div class=pair>${number("actual", "Weight · lb", l?.weight ?? parseFloat(e.weight))}${field("done", e.range.endsWith("s") ? "Seconds by set" : "Reps by set", l?.reps ?? e.reps.match(/\d+/g)?.join("-"), "text", 'placeholder="8-8-7"')}</div><button class=primary value=log>${l ? "Update" : "Log"} workout · ${key(date)}</button>` : ""}
 <div class=clipSlot>${videoEmbed(e.video)}</div><details class=progressForm ${bank || id === undefined ? "open" : ""}><summary>Exercise & progression</summary>
 ${field("name", "Exercise", e.name, "text", "required")}
-<div class=pair>${field("sets", "Sets", e.sets, "number", "max=50")}${field("range", "Range", e.range, "text", "required")}${field("weight", "Planned lb", e.weight, "text", "required")}${field("reps", "Reps / seconds", e.reps, "text", "required")}</div>
+<div class=pair>${field("sets", "Sets", e.sets, "number", "max=50")}${field("range", "Range", e.range, "text", "required")}${currentField(e)}${field("reps", "Reps / seconds", e.reps, "text", "required")}</div>
 <p>* Try next time · &lt; Hold one week · ? Consider replacing · 0 lb = bodyweight</p>
 ${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
 <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
@@ -2162,7 +2260,7 @@ ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":
         +v.sets < 1 ||
         !/^\d+(\.\d+)?\*?$/.test(v.weight)
       )
-        throw Error("Enter whole sets and a weight like 55 or 55*.");
+        throw Error("Enter whole sets and a valid weight.");
       let next = {
         ...plan,
         id: e.id,
@@ -2189,7 +2287,6 @@ function cache() {
   );
 }
 function save(changes, redraw = true) {
-  const previousRing = $(".ring");
   const before = changes["day:" + key(date)] && energy(date);
   Object.assign(state, changes);
   for (let n = -7; n <= 14; n++) {
@@ -2202,7 +2299,7 @@ function save(changes, redraw = true) {
   cache();
   modal.close();
   if (redraw) render();
-  if (before && before.active !== energy(date).active) animateEnergy(before, previousRing);
+  if (before && before.active !== energy(date).active) animateEnergy(before);
   sync();
 }
 function statusLabel(s) {
