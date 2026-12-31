@@ -1344,7 +1344,7 @@ dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-t
 .liftProgress {grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(405px,56%);gap:18px;align-items:center;container-type:normal}
 fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .loadPlot {color:var(--c0)}
-.loadPlot svg {display:block;width:100%;height:66px}
+.loadPlot svg {display:block;width:100%;height:120px;font-variant-numeric:tabular-nums}
 .loadValues {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;align-items:end;font-variant-numeric:tabular-nums}
 .loadValues :is(label,div) {margin:0;font-size:13px;color:var(--secondary);line-height:1.6}
 .loadValues b,.loadValues input[name] {display:block;height:42px;margin:5px 0 0;text-align:center;font-size:16px;color:var(--ink);padding:0;line-height:42px}
@@ -1354,12 +1354,30 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .loadValues .activeLoad input {background:var(--c0);color:var(--onAccent);font-weight:750}
 @container(max-width:720px){
   .liftProgress {grid-template-columns:1fr;gap:4px}
-  .loadPlot svg {height:54px}
 }
 @media(max-width:480px){
   .loadValues {gap:4px}
   .loadValues :is(label,div) {font-size:12px}
 }
+.loadValues {grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1cqw,8px);align-items:start}
+.loadValues .weightSlot {min-width:0;display:grid;gap:5px}
+.weightSlot label {white-space:nowrap;font-size:clamp(11px,3.5cqw,13px)}
+.weightSlot button {display:block;min-width:0;width:100%;height:34px;padding:0;margin:0;font-size:clamp(11px,3.4cqw,13px);background:transparent;border:1px solid var(--line);color:var(--secondary)}
+.weightSlot button[disabled] {opacity:.42;cursor:default}
+.weightSlot button[aria-pressed=true] {color:var(--c0);border-color:var(--c0);background:var(--tint)}
+.weightSlot button:last-child[aria-pressed=true] {color:var(--success);border-color:currentColor;background:var(--positive)}
+.weightSlot:has(button:last-child[aria-pressed=true]) input {border-color:var(--success)}
+@media(max-width:380px){.loadValues .weightSlot :is(label,button){font-size:10px}}
+.weightSlot label {position:relative}
+.loadValues .weightSlot input[name] {height:51px;padding-bottom:15px;line-height:normal}
+.lbUnit {position:absolute;bottom:4px;left:0;right:0;font-size:11px;line-height:14px;color:var(--secondary);pointer-events:none}
+.activeLoad .lbUnit {color:var(--onAccent)}
+.weightSlot .lbArrows {display:flex;min-width:0}
+.lbArrows button {flex:1;display:grid;place-items:center;background:var(--panel);height:36px;border-radius:8px 0 0 8px}
+.lbArrows button+button {border-radius:0 8px 8px 0;border-left:none}
+.lbArrows button:active {background:var(--c0);color:var(--onAccent)}
+.lbArrows i {width:16px;height:16px;transform:rotate(90deg)}
+.lbArrows button+button i {transform:rotate(-90deg)}
 </style>
   <script>
     function setTheme(mode) {
@@ -1788,11 +1806,11 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
   </div>`;
 }
 function liftThumbnail(e) {
-  const clip = youtubeVideo(e.video);
-  const href = clip?.href || (/^https?:\/\//i.test(e.video) ? e.video : "");
+  const clip = formClip(e.video);
+  const href = clip?.href;
   if (!href) return `<span class="liftThumb" aria-hidden="true">${icon("dumbbell")}</span>`;
   return `<a class="liftThumb" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(e.name)} form video">
-    ${clip ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${clip.id}/mqdefault.jpg" onerror="this.remove()">` : ""}
+    ${clipImage(clip)}
     ${icon("circle-play")}
   </a>`;
 }
@@ -2200,7 +2218,7 @@ async function saveWorkout(ev) {
         !v.exercise.trim() ||
         !Number.isInteger(+v.sets) ||
         +v.sets < 1 ||
-        v.currentWeight==="" || +v.currentWeight<0
+        readSlots(el).currentWeight===""
       )
         return fail(
           "Check exercise names, sets and weights. Use 0 for bodyweight.",
@@ -2215,11 +2233,12 @@ async function saveWorkout(ev) {
         sets: +v.sets,
         range: v.range,
         reps: v.reps,
-        ...saveLoads(state["ex:"+eid],v.currentWeight,v.nextWeight,v),
+        ...readSlots(el),
         optional: el.querySelector("[name=optional]").checked,
 
         note: v.formNote,
-        video: v.video,
+        video: el.dataset.videoEdited ? v.video.trim() : (state["ex:"+eid]?.video ?? v.video),
+        videoCleared: el.dataset.videoEdited ? !v.video.trim() : !!state["ex:"+eid]?.videoCleared,
       };
     }
   }
@@ -2287,16 +2306,34 @@ function youtubeVideo(value) {
     return {id, seconds, href: "https://www.youtube.com/watch?v="+id+(seconds ? "&t="+seconds+"s" : "")};
   } catch { return ""; }
 }
+function formClip(value) {
+  const yt=youtubeVideo(value);
+  if(yt) return {...yt,image:"https://i.ytimg.com/vi/"+yt.id+"/mqdefault.jpg"};
+  const posters={
+    "seated-dumbbell-calf-raise":"seated-dumbbell-calf-raise",
+    "frog-squat":"frog_squat","side-hover":"side_plank",
+    "weighted-crunch":"weighted-crunch","dumbbell-lateral-raise":"dumbbell-lateral-raise",
+    "hammer-curl-across-the-body":"cross-body-hammer-curl-pinwheel-curls",
+    "dumbbell-squat":"dumbbell_squat"
+  };
+  try{
+    const u=new URL(value);
+    if(!/^https?:$/.test(u.protocol))return null;
+    const slug=u.pathname.match(/^\/exercises\/([a-z0-9-]+)\.html$/i)?.[1];
+    const poster=/^(www\.)?muscleandstrength\.com$/.test(u.hostname)&&slug&&posters[slug];
+    return {href:u.href,image:poster?"https://cdn.muscleandstrength.com/sites/default/files/"+poster+".jpg":""};
+  }catch{return null}
+}
+function clipImage(clip){
+  return clip.image ? `<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(clip.image)}" onerror="this.remove()">` : "";
+}
 function videoEmbed(value) {
-  const clip = youtubeVideo(value);
-  if (!clip) return "";
-  const {id, href} = clip;
-  return `<div class=formClip>
-    <a class=watchClip target="_blank" rel="noopener" href="${esc(href)}">
-      <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" onerror="this.hidden=true">
-      <span>${icon("circle-play")} Watch on YouTube ↗</span>
-    </a>
-    </div>`;
+  const clip=formClip(value);
+  if(!clip)return "";
+  return `<div class=formClip><a class=watchClip target="_blank" rel="noopener" href="${esc(clip.href)}">
+    ${clipImage(clip)}
+    <span>${icon("circle-play")} ${clip.id?"Watch on YouTube":"View exercise guide"} ↗</span>
+  </a></div>`;
 }
 function weightList(raw) {
   return [...new Set(String(raw||"").split(",").map(s=>s.trim())
@@ -2317,64 +2354,127 @@ function loadHistory(e) {
   if(current==="") return [];
   return [...weightList(e.ladder).filter(n=>n<+current),+current];
 }
-function saveLoads(e,current,target,edits={}) {
-  const history=loadHistory(e);
-  const start=history[0], previous=history.at(-2);
-  const n=Number(current);
-  if(current!=="" && history.at(-1)!==n) history.push(n);
-  if(edits.startWeight && +edits.startWeight!==start){
-    if(history.length<3) history.unshift(+edits.startWeight);
-    else history[0]=+edits.startWeight;
-  }
-  if(edits.previousWeight && +edits.previousWeight!==previous){
-    if(history.length<3) history.splice(Math.max(0,history.length-1),0,+edits.previousWeight);
-    else history[history.length-2]=+edits.previousWeight;
-  }
-  const pending=target!=="" && (current==="" || +target!==n);
-  return {currentWeight:current,weight:pending?String(+target)+"*":String(n),
-    loadHistory:history,ladder:weightList([e?.ladder,...history].join(",")).join(",")};
-}
 function loadChart(e) {
-  const values=loadHistory(e), target=targetLoad(e);
-  if(!values.length) return "";
-  const points=target===""?values:[...values,target];
-  const lo=Math.min(...points), hi=Math.max(...points);
-  const xy=points.map((n,i)=>[points.length===1?110:8+204*i/(points.length-1),hi===lo?30:49-38*(n-lo)/(hi-lo)]);
-  const past=xy.slice(0,values.length);
-  const description=values.join(" → ")+" lb"+(target===""?"":" · Target "+target+" lb");
-  return `<svg viewBox="0 0 220 60" role="img" aria-label="${description}">
-    <title>${description}</title>
-    <path d="M8 11H212 M8 30H212 M8 49H212" stroke="currentColor" opacity=".17"/>
-    <polyline points="${past.join(" ")}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-    ${target===""?"":`<path d="M${past.at(-1)} L${xy.at(-1)}" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>`}
-    ${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===values.length-1?4.5:3}" stroke="currentColor" stroke-width="2" fill="${i===values.length?'var(--panel)':'currentColor'}"><title>${points[i]} lb</title></circle>`).join("")}
+  const {weightSlots,currentSlot,nextSlot}=slotState(e);
+  const values=weightSlots.map(v=>v==="" || v==null || !Number.isFinite(+v)?null:+v);
+  const filled=values.filter(v=>v!==null);
+  const lo=Math.min(...filled), hi=Math.max(...filled);
+  const x=i=>(10+i*20)+"%";
+  const y=v=>hi===lo?57:86-58*(v-lo)/(hi-lo);
+  const role=i=>i===currentSlot?"Current":i===nextSlot?"Next":"";
+  const desc=values.map((v,i)=>`Weight ${i+1} ${role(i)} ${v===null?"empty":v+" lb"}`).join(", ");
+  return `<svg role="img" aria-label="${desc}" text-anchor="middle" font-size="12">
+    ${[28,57,86].map(h=>`<line x1="5%" x2="95%" y1="${h}" y2="${h}" stroke="var(--line)"/>`).join("")}
+    ${values.map((v,i)=>`<line x1="${x(i)}" x2="${x(i)}" y1="26" y2="96" stroke="var(--line)" stroke-dasharray="3 3"/>`).join("")}
+    ${values.map((v,i)=>!i||v===null||values[i-1]===null?"":`<line x1="${x(i-1)}" x2="${x(i)}" y1="${y(values[i-1])}" y2="${y(v)}" stroke="currentColor" stroke-width="2" ${i>currentSlot||i===nextSlot||i-1===nextSlot?'stroke-dasharray="4 4"':""}/>`).join("")}
+    ${values.map((v,i)=>{
+      const color=i===nextSlot?"var(--success)":i===currentSlot?"var(--c0)":"var(--ink)";
+      return `<g fill="${color}" font-weight="${role(i)?750:500}">
+        <text x="${x(i)}" y="111" fill="${role(i)?color:'var(--secondary)'}">${role(i)||"W"+(i+1)}</text>
+        ${v===null?`<text x="${x(i)}" y="61">—</text>`:`
+        <circle cx="${x(i)}" cy="${y(v)}" r="${role(i)?5:3.5}" stroke="${color}" stroke-width="2" fill="${i===nextSlot?'var(--panel)':color}"/>
+        <text x="${x(i)}" y="${y(v)-11}" font-size="${String(v).length>4?11:12}">${v} lb</text>`}
+      </g>`;
+    }).join("")}
   </svg>`;
 }
-function weightGuide(e) {
-  const history=loadHistory(e);
+function slotState(e){
+  if(e.weightSlots) return e;
+  const history=loadHistory(e), current=currentLoad(e), target=targetLoad(e);
+  const reserve=target===""?0:1;
+  const weights=history.slice(-(5-reserve));
+  const currentSlot=Math.max(0,weights.length-1);
+  if(!weights.length) weights.push(current);
+  const nextSlot=reserve?weights.push(target)-1:-1;
+  for(const n of weightList(e.ladder)){
+    if(weights.length<5 && n>+current && !weights.includes(n)) weights.push(n);
+  }
+  return {weightSlots:Array.from({length:5},(_,i)=>weights[i]??""),currentSlot,nextSlot,
+    earlierLoads:history.slice(0,Math.max(0,history.length-(5-reserve)))};
+}
+function roundLoad(value){
+  return Math.ceil(value/2.5)*2.5;
+}
+function commitLoad(input){
+  if(input.value!=="" && input.validity.valid) input.value=String(roundLoad(input.valueAsNumber));
+}
+function readSlots(root){
+  const grid=root.querySelector(".loadValues");
+  const weightSlots=Array.from(grid.querySelectorAll("input"),x=>x.value===""?"":x.value===x.defaultValue?+x.value:roundLoad(+x.value));
+  const currentSlot=+grid.dataset.current;
+  let nextSlot=+grid.dataset.next;
+  if(weightSlots[nextSlot]==="") nextSlot=-1;
+  const currentWeight=String(weightSlots[currentSlot]);
+  const earlierLoads=JSON.parse(grid.dataset.earlier);
+  const loadHistory=earlierLoads.concat(weightSlots.slice(0,currentSlot+1).filter((v,i)=>v!=="" && i!==nextSlot));
+  return {weightSlots,currentSlot,nextSlot,currentWeight,earlierLoads,loadHistory,
+    weight:nextSlot<0?currentWeight:weightSlots[nextSlot]+"*",ladder:weightSlots.filter(v=>v!=="").join(",")};
+}
+function weightGuide(e){
+  const {weightSlots,currentSlot,nextSlot,earlierLoads}=slotState(e);
   return `<div class=liftProgress>
     <div class=loadPlot>${loadChart(e)}</div>
-    <div class=loadValues>
-      <label>Starting<input name=startWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${e.id ? history[0]??"" : ""}"></label>
-      <label>Previous<input name=previousWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${e.id ? history.at(-2)??"" : ""}"></label>
-      <label class=activeLoad>Current lb<input name=currentWeight type=number inputmode=decimal step=any min=0 required value="${esc(currentLoad(e))}"></label>
-      <label>Next lb<input name=nextWeight type=number inputmode=decimal step=any min=0 placeholder="—" value="${targetLoad(e)}"></label>
-    </div>
-  </div>`;
+    <div class=loadValues data-current="${currentSlot}" data-next="${nextSlot}" data-earlier="${esc(JSON.stringify(earlierLoads))}">
+    ${weightSlots.map((v,i)=>`<div class="weightSlot ${i===currentSlot?"activeLoad":""}">
+      <label>Weight ${i+1}<input onchange="commitLoad(this)" onkeydown="weightKey(event,this)" type=number name="weight${i+1}" aria-label="Weight ${i+1} in pounds" value="${esc(v)}" placeholder="—" min=0 step=any inputmode=decimal ${i===currentSlot?"required":""}><span class=lbUnit>lbs</span></label>
+      <div class=lbArrows>${[-1,1].map(d=>`<button type=button aria-label="${d<0?'Decrease':'Increase'} Weight ${i+1} by 2.5 lbs" onclick="stepLoad(this.closest('.weightSlot').querySelector('input'),${d})">${icon("chevron-right")}</button>`).join("")}</div>
+      ${["Current","Next"].map((role,j)=>`<button type=button aria-label="${role} weight ${i+1}" aria-pressed="${i===(j?nextSlot:currentSlot)}" ${v===""||j&&i===currentSlot?"disabled":""} onclick="markSlot(this,${i},${j})">${role}</button>`).join("")}
+    </div>`).join("")}</div></div>`;
 }
-function refreshLoads(root,e) {
+function refreshLoads(root,e){
+  const grid=root.querySelector(".loadValues");
+  grid.dataset.current=e.currentSlot;
+  grid.dataset.next=e.nextSlot;
+  grid.querySelectorAll(".weightSlot").forEach((box,i)=>{
+    const input=box.querySelector("input");
+    if(input!==document.activeElement) input.value=e.weightSlots[i];
+    const active=i===e.currentSlot;
+    box.classList.toggle("activeLoad",active);
+    input.required=active;
+    box.querySelectorAll("button[aria-pressed]").forEach((button,j)=>{
+      button.disabled=input.value==="" || !input.validity.valid || (j===1 && active);
+      button.setAttribute("aria-pressed",String(i===(j?e.nextSlot:e.currentSlot)));
+    });
+  });
   root.querySelector(".loadPlot").innerHTML=loadChart(e);
+}
+function markSlot(button,i,next){
+  const root=button.closest("fieldset,form"),grid=button.closest(".loadValues");
+  if(next) grid.dataset.next=+grid.dataset.next===i?-1:i;
+  else {
+    grid.dataset.current=i;
+    if(+grid.dataset.next===i)grid.dataset.next=-1;
+  }
+  if(root.matches(".inlineLift")) updateLift(root,button.closest(".weightSlot").querySelector("input"));
+  else {
+    if(root.matches("fieldset"))dirty=true;
+    refreshLoads(root,readSlots(root));
+  }
 }
 document.addEventListener("input",event=>{
   const input=event.target;
   const root=input.closest("fieldset,.newLift form");
-  if(root && input.closest(".loadValues")){
-    const e=state["ex:"+root.dataset.id];
-    const cur=root.elements.currentWeight.value;
-    if(cur!=="") refreshLoads(root,saveLoads(e,cur,root.elements.nextWeight.value,{startWeight:root.elements.startWeight.value,previousWeight:root.elements.previousWeight.value}));
+  if(input.closest(".loadValues")){
+    const box=input.closest(".weightSlot");
+    box.querySelectorAll("button[aria-pressed]").forEach((b,j)=>b.disabled=!input.value||!input.validity.valid||(j===1&&input.required));
+    if(root && input.validity.valid)refreshLoads(root,readSlots(root));
   }
+  if(input.name==="video" && root) root.dataset.videoEdited="yes";
   if(input.name==="video") input.closest("fieldset,form").querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
 });
+
+function stepLoad(input,direction){
+  const before=input.valueAsNumber;
+  if(direction<0 && !(before>0))return;
+  input.value=String(Math.max(0,roundLoad(before||0)+direction*2.5));
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  input.dispatchEvent(new Event("change",{bubbles:true}));
+}
+function weightKey(event,input){
+  if(!["ArrowUp","ArrowDown"].includes(event.key))return;
+  event.preventDefault();
+  stepLoad(input,event.key==="ArrowUp"?1:-1);
+}
 </script>
   <script>const field = (name, label, v = "", type = "text", extra = "") =>
   `<label>${label}<input name="${name}" type="${type}" value="${esc(v)}" ${type === "number" ? "required min=0 step=any" : ""} ${extra}></label>`;
@@ -2432,7 +2532,7 @@ function createLift(form,workout) {
   const v=Object.fromEntries(new FormData(form)), id=uid();
   if (!v.name.trim() || !v.range.trim() || !v.reps.trim()) return;
   save({["ex:"+id]:{range:v.range,reps:v.reps,note:v.note,name:v.name.trim(),id,workout,sets:+v.sets,
-    ...saveLoads(null,v.currentWeight,v.nextWeight,v),optional:!!v.optional,video:"",
+    ...readSlots(form),optional:!!v.optional,video:"",
     day:-1,order:Math.max(0,...lifts(workout).map(e=>+e.order||0))+1}});
 }
 function updateLift(form,input) {
@@ -2441,22 +2541,19 @@ function updateLift(form,input) {
   if (!e) return;
   const field=input.name;
   const isLoad=!!input.closest(".loadValues");
-  const weights=x=>({startWeight:loadHistory(x)[0]??"",previousWeight:loadHistory(x).at(-2)??"",
-    currentWeight:currentLoad(x),nextWeight:targetLoad(x)});
-  if(!input.checkValidity() || (field!=="nextWeight" && !input.value.trim())){
-    input.value=isLoad?weights(e)[field]:e[field];
+  if(!input.checkValidity() || (!isLoad && !input.value.trim())){
+    input.value=isLoad?slotState(e).weightSlots[+field.slice(-1)-1]:e[field];
+    if(isLoad)refreshLoads(form,{...e,...slotState(e)});
     return;
   }
   const next={...e};
-  if(isLoad){
-    const values={...weights(e),[field]:input.value};
-    Object.assign(next,saveLoads(e,values.currentWeight,values.nextWeight,{[field]:input.value}));
-  }else next[field]=field==="sets"?+input.value:input.value.trim();
+  if(isLoad) Object.assign(next,readSlots(form));
+  else next[field]=field==="sets"?+input.value:input.value.trim();
   save({["ex:"+id]:next},false);
   // A saved workout can also appear as an extra session on the same date.
   for(const copy of document.querySelectorAll('[data-lift="'+id+'"]')){
     if(isLoad){
-      for(const [name,value] of Object.entries(weights(next))) copy.elements[name].value=value;
+
       refreshLoads(copy,next);
     }else copy.elements[field].value=next[field];
     const panel=copy.closest(".workoutPanel");
@@ -2499,9 +2596,18 @@ async function sync() {
   busy = true;
   let owner = user.id;
   try {
-    let batch = { ...pending };
+    const snapshot={...pending};
+    let batch = { ...snapshot };
     if (Object.keys(batch).length) {
       statusLabel("Saving");
+      // A cached exercise edit must not blank a video restored on another device.
+      const blank=Object.keys(batch).filter(k=>k.startsWith("ex:") && batch[k] && !batch[k].video && !batch[k].videoCleared);
+      if(blank.length){
+        const {data}=await client.from("fitrack").select("item,value").eq("owner",owner).in("item",blank).throwOnError();
+        for(const {item,value} of data){
+          if(value?.video && value.name===batch[item].name) batch[item]={...batch[item],video:value.video};
+        }
+      }
       await client
         .from("fitrack")
         .upsert(
@@ -2512,7 +2618,7 @@ async function sync() {
           })),
         )
         .throwOnError();
-      for (let k in batch) if (batch[k] === pending[k]) delete pending[k];
+      for (let k in batch) if (snapshot[k] === pending[k]) delete pending[k];
     }
     let remote = {},
       offset = 0;
