@@ -796,7 +796,7 @@ dialog h3 {
   }
 }
 .week.energyWeek {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .energyWeek button:first-child i {
   width: 22px;
@@ -1559,13 +1559,7 @@ function summary(dt) {
     fmt(a.active) + " active cal · " + signed(a.balance) + " net",
   ].join("\n");
 }
-let workoutWeek = false;
-function selectWeek() {
-  if (tab === 0) workoutWeek = true;
-  render();
-}
 function selectDay(offset) {
-  if (tab === 0) workoutWeek = false;
   move(offset);
 }
 function move(n) {
@@ -1607,7 +1601,7 @@ async function go(i) {
   scrollTo(0, 0);
 }
 function render() {
-  const pages = { 0: "Workouts", 3: "Energy", 5: "Workout Builder" };
+  const pages = { 0: "Daily Workouts", 3: "Energy", 5: "Workout Builder" };
   const pageIcons = {
     0: "dumbbell",
     3: "flame",
@@ -1625,16 +1619,8 @@ function render() {
     a = energy(date),
     es = list(d),
     count = es.filter((e) => logged(e)).length;
-  const overview = workoutWeek;
-  const span = overview
-    ? new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }).formatRange(week[0], week[6])
-    : "";
-  let calendar = `<div class="flex heading"><h1>${overview ? span : date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</h1>${tab===3?`<button onclick="date=new Date();selectDay(0)">Today</button><button aria-label="Previous week" onclick="move(-7)">${icon("chevron-left")}</button><button aria-label="Next week" onclick="move(7)">${icon("chevron-right")}</button>`:""}</div>
-<div class="week energyWeek"><button aria-pressed="${overview}" class="${overview ? "chosen" : ""}" onclick="selectWeek()"><small>Week</small>${icon("calendar-days")}</button>${week.map((dt, i) => `<button aria-pressed="${!overview && i === d}" class="${!overview && i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${extras(state["day:"+key(dt)]).length || kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
+  let calendar = `<div class="flex heading"><h1>${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</h1></div>
+<div class="week energyWeek">${week.map((dt, i) => `<button aria-pressed="${i === d}" class="${i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${extras(state["day:"+key(dt)]).length || kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
   if (tab === 5) return buildView();
   if (tab === 3) {
     main.innerHTML = budget();
@@ -1647,25 +1633,6 @@ function render() {
   const activeTypes = kinds
     .map((_, i) => i)
     .filter((i) => dailyWorkout(i, date) || entry[fields[i]] > 0);
-  if (workoutWeek) {
-    main.innerHTML =
-      top +
-      `<section class=weekList>${week
-        .map((dt, i) => {
-          const totals = energy(dt),
-            actual = state["day:" + key(dt)] || {};
-          const names = kinds
-            .map(
-              (kind, j) =>
-                dailyWorkout(j, dt)?.label ||
-                (actual[fields[j]] > 0 ? kind : null),
-            )
-            .filter(Boolean).concat(extras(actual).map(x => x.workout.label));
-          return `<button class=act onclick="selectDay(${i - d})"><span>${days[i]} ${dt.getDate()}</span><span>${esc(names.join(" · ") || "No workouts")}</span><b>${fmt(totals.active)} cal<small>Target ${fmt(weekdayGoal(i))}</small></b>${icon("chevron-right")}</button>`;
-        })
-        .join("")}</section>`;
-    return;
-  }
   main.innerHTML =
     top +
     `<div>
@@ -1761,7 +1728,7 @@ function dailyEnergy(a) {
       : left === 0
         ? "Target met"
         : fmt(-left) + " cal over";
-  return `<section class=energyHero><div class="flex head"><h3>Daily Energy${workoutWeek?`<small>${date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</small>`:""}</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
+  return `<section class=energyHero><div class="flex head"><h3>Daily Energy</h3><select aria-label="Active phase" style="width:auto;margin:0;padding:8px" onchange="save({phase:Number(this.value)})">${phases.map((label,i)=>`<option value="${i}" ${i===(state.phase ?? 0)?"selected":""}>${label}</option>`).join("")}</select></div>
 <div class=chart><div class=ring style="background:${ringPaint(currentMotion(a,goal)?.angles || ringSegments(a,goal))}">
 <div><strong>${fmt(total)}</strong><small>of ${fmt(goal)} cal</small>
 ${goal ? `<small class="remaining ${left <= 0 ? "met" : ""}">${status}</small>` : ""}
@@ -1982,9 +1949,6 @@ function buildView() {
     type = category;
   const num = (k, label) => number(k, label, w[k] ?? 0);
   const saved = workouts();
-  const catalog = exercises()
-    .filter((e) => !e.workout)
-    .sort((a, b) => a.name.localeCompare(b.name));
   main.innerHTML = `<h1>Workout Builder</h1>
  <div class="builder"><div><section class=pad>
  <h3>${editing ? "Edit workout" : "New workout"}</h3>
@@ -2021,8 +1985,7 @@ function buildView() {
  <div id=estimate class="flex balance" aria-live=polite></div>
  ${
    type === 0
-     ? `<label>Add an exercise<select id=picker><option value="">Choose from your spreadsheet…</option>${catalog.map((e) => `<option value="${e.id}">${esc(e.name)} · ${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb</option>`).join("")}</select></label>
- <div id=movements></div><button type=button onclick="dirty=true;addMovement()">${icon("plus")} Custom exercise</button>`
+     ? `<div id=movements></div><button type=button onclick="dirty=true;addMovement()">${icon("plus")} Add exercise</button>`
      : ""
  }
  ${field("note", "Notes (optional)", w.note)}
@@ -2045,10 +2008,6 @@ function buildView() {
   if (type === null) return;
   const f = $("#builder");
   if (type === 0) {
-    $("#picker").onchange = (e) => {
-      if (e.target.value) addMovement({ ...lookup(+e.target.value), id: null });
-      e.target.value = "";
-    };
     lifts(editing).forEach(addMovement);
   }
   f.oninput = (ev) => {
