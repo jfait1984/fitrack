@@ -1229,6 +1229,18 @@ dialog h3 {
 .watchClip img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 .watchClip span {position:relative;display:flex;align-items:center;gap:8px;color:white;background:#101018eb;border-radius:24px;padding:12px 16px;font-weight:600}
 .formClip summary {padding:12px 0;color:var(--c0);cursor:pointer}
+
+.fiConfirm {width:min(424px,92vw);padding:clamp(16px,5vw,24px);box-shadow:0 18px 72px #05040e55;overflow-wrap:anywhere;--signal:var(--c0)}
+.fiConfirm.danger {--signal:#ff8997}
+[data-theme=light] .fiConfirm.danger {--signal:#b52741}
+.fiConfirm .fiBadge {display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:var(--signal);background:color-mix(in srgb,var(--signal) 14%,transparent)}
+.fiConfirm h2 {font-size:21px;letter-spacing:-.5px;margin:0}
+#fiMessage {margin:20px 0 24px;line-height:1.5}
+#fiMessage p {white-space:pre-line;margin:6px 0 0;color:var(--muted)}
+.fiConfirm form {display:flex;gap:10px;margin:0}
+.fiConfirm button {flex:1;justify-content:center;min-height:44px;padding:9px 5px;font-size:14px}
+.fiConfirm .primary {background:var(--signal)}
+.fiConfirm button:focus-visible {outline:2px solid var(--c0);outline-offset:2px}
 </style>
   <script>
     function setTheme(mode) {
@@ -1536,8 +1548,8 @@ drawer.onclick = (e) => {
 };
 desktop.addEventListener("change", resizeMenu);
 resizeMenu();
-function go(i) {
-  if (tab === 5 && !discardDraft()) return;
+async function go(i) {
+  if (tab === 5 && dirty && !await discardDraft()) return;
   dirty = false;
   closeMenu();
   if (i === 5) {
@@ -1874,7 +1886,7 @@ let category = null,
   editing = 0,
   dirty = false;
 function discardDraft() {
-  return !dirty || confirm("Discard your unsaved workout changes?");
+  return askFi("Discard changes?", "Your unsaved workout edits will be lost.", "Discard", true);
 }
 function buildView() {
   dirty = false;
@@ -1959,8 +1971,8 @@ function buildView() {
   f.oninput();
   f.onsubmit = saveWorkout;
 }
-function chooseKind(i, id = 0) {
-  if (!discardDraft()) return;
+async function chooseKind(i, id = 0) {
+  if (dirty && !await discardDraft()) return;
   category = i;
   editing = id;
   buildView();
@@ -1976,7 +1988,7 @@ function addMovement(e = {}) {
  <details class=progressForm><summary>Progression &amp; form</summary>${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
   $("#movements").append(el);
 }
-function saveWorkout(ev) {
+async function saveWorkout(ev) {
   ev.preventDefault();
   const f = ev.target,
     data = new FormData(f),
@@ -2039,7 +2051,7 @@ function saveWorkout(ev) {
       changes[slot(type,d)] = id;
     } else if (current?.id === id) changes[slot(type,d)] = false;
   });
-  if (replacements.length && !confirm("Replace these weekly workouts?\n"+replacements.join("\n"))) return;
+  if (replacements.length && !await askFi("Replace weekly workouts?", replacements.join("\n"), "Replace")) return;
   editing = 0;
   category = null;
   save(changes);
@@ -2048,8 +2060,8 @@ function saveWorkout(ev) {
     .querySelector(".builder .saved")
     .scrollIntoView({ block: "nearest" });
 }
-function scheduleDay(d) {
-  if (tab === 5 && !discardDraft()) return;
+async function scheduleDay(d) {
+  if (tab === 5 && dirty && !await discardDraft()) return;
   popup(
     "Every " +
       [
@@ -2083,14 +2095,11 @@ function scheduleDay(d) {
     },
   );
 }
-function removeWorkout(id) {
-  if (!discardDraft()) return;
+async function removeWorkout(id) {
+  if (dirty && !await discardDraft()) return;
   const w = state["workout:" + id];
   if (
-    !confirm(
-      "Delete " +
-        w.label +
-        " and remove its weekly assignments? Saved logs will remain.",
+    !await askFi("Delete workout?", "This removes the workout from your weekly schedule. Your saved logs will stay intact.", "Delete workout", true, w.label
     )
   )
     return;
@@ -2296,8 +2305,8 @@ function targets() {
 }
 const logKey = (id) => "log:" + key(date) + ":" + id;
 const lookup = (id) => exercises().find((e) => e.id === id);
-function undo(id) {
-  if (confirm("Remove this log for " + key(date) + "?"))
+async function undo(id) {
+  if (await askFi("Remove log?", "This removes the exercise entry for " + key(date) + ".", "Remove", true))
     save({ [logKey(id)]: false });
 }
 function quick(id) {
@@ -2442,7 +2451,7 @@ async function sync() {
     );
     Object.assign(state, remote, pending);
     cache();
-    if (changed && !document.activeElement.closest(".estimates input, .rates form") && !modal.open && (tab !== 5 || !dirty)) render();
+    if (changed && !document.querySelector(".fiConfirm") && !document.activeElement.closest(".estimates input, .rates form") && !modal.open && (tab !== 5 || !dirty)) render();
     statusLabel(Object.keys(pending).length ? "Pending" : "Synced");
   } catch {
     statusLabel("Retry sync");
@@ -2470,7 +2479,7 @@ function account() {
           modal.close();
           return sync();
         }
-        if (!confirm("Disconnect any previous device key?")) return;
+        if (!await askFi("Replace device key?", "Devices using the previous key will lose access.", "Replace key", true)) return;
         if (action === "revoke") {
           await client
             .from("fitrack_devices")
@@ -2545,9 +2554,7 @@ async function init() {
     ).pending;
     if (
       guest &&
-      confirm(
-        "Import guest entries to this account? Matching dates and exercise edits will be overwritten.",
-      )
+      await askFi("Import guest entries?", "Matching dates and exercise edits in this account will be overwritten.", "Import")
     ) {
       save(guest);
       localStorage.removeItem("fitrack-v2-guest");
@@ -2618,7 +2625,7 @@ function completeWorkout(i, checked, amount) {
   }
   save({[k]:entry});
 }
-function addSavedWorkout(id) {
+async function addSavedWorkout(id) {
   const w = state["workout:" + id];
   if (!w) return;
   const i = w.type,
@@ -2629,7 +2636,7 @@ function addSavedWorkout(id) {
   const current = dailyWorkout(i, date);
   if (
     (entry[field] != null || (current && current.id !== id)) &&
-    !confirm("Replace the " + kinds[i] + " entry for " + key(date) + " only?")
+    !await askFi("Replace workout?", "This replaces the " + kinds[i] + " entry for " + key(date) + " only.", "Replace")
   )
     return;
   const previous = state[item] ? state[item].previous : (entry[field] ?? null);
@@ -2642,15 +2649,12 @@ function addSavedWorkout(id) {
     [k]: next,
   });
 }
-function removeAdded(i) {
+async function removeAdded(i) {
   const item = additionKey(i, date),
     k = "day:" + key(date),
     entry = { ...state[k] };
   if (
-    !confirm(
-      "Remove this workout for " +
-        key(date) +
-        " and restore the previous entry?",
+    !await askFi("Remove workout?", "The previous entry for " + key(date) + " will be restored.", "Remove", true
     )
   )
     return;
@@ -2688,6 +2692,24 @@ function followToday() {
 setInterval(followToday, 15000);
 document.addEventListener("visibilitychange", followToday);
 modal.addEventListener("close", followToday);
+
+function askFi(title, message, action, danger = false, subject = "") {
+  return new Promise(resolve => {
+    const box = document.createElement("dialog");
+    box.className = "fiConfirm" + (danger ? " danger" : "");
+    box.setAttribute("aria-labelledby", "fiTitle");
+    box.setAttribute("aria-describedby", "fiMessage");
+    box.innerHTML = `<div class="flex"><span class="fiBadge" aria-hidden="true">${subject ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>' : icon("circle-help")}</span><h2 id="fiTitle">${esc(title)}</h2></div>
+      <div id="fiMessage">${subject ? '<b>'+esc(subject)+'</b>' : ''}<p>${esc(message)}</p></div>
+      <form method="dialog"><button value="cancel" autofocus>Cancel</button><button class="primary" value="accept">${esc(action)}</button></form>`;
+    box.onclose = () => {
+      box.remove();
+      resolve(box.returnValue === "accept");
+    };
+    document.body.append(box);
+    box.showModal();
+  });
+}
 </script>
 </html>
 
