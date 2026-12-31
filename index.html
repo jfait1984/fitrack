@@ -22,8 +22,8 @@
 }
 body {
   margin: 0;
-  background: #0e0e14;
-  color: #f7f6ff;
+  background: var(--canvas);
+  color: var(--ink);
   font:
     15px -apple-system,
     BlinkMacSystemFont,
@@ -37,7 +37,7 @@ body {
 }
 header {
   border-bottom: 1px solid var(--line);
-  background: #121219;
+  background: var(--bar);
 }
 header .wrap {
   height: 78px;
@@ -66,8 +66,8 @@ select,
 input {
   font: inherit;
   color: inherit;
-  background: #23232e;
-  border: 1px solid #32323f;
+  background: var(--field);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 10px 13px;
 }
@@ -80,7 +80,7 @@ summary {
 }
 button:hover {
   filter: brightness(1.24);
-  background-color: #302e40;
+  background-color: var(--hover);
 }
 i {
   display: inline-block;
@@ -100,17 +100,20 @@ nav button,
 .active,
 .tag {
   color: var(--c0);
-  background: #2b243f;
+  background: var(--tint);
 }
+.accountBar {display:flex;align-items:center;gap:6px;margin-top:20px}
+.accountBar button {flex:1;min-height:44px;font-size:13px;padding:5px 8px}
+#sync[hidden] {display:none}
 #sync {
-  width: 100%;
-  margin-top: 20px;
+  background:transparent;
+  border:0;
   min-height: 46px;
   justify-content: flex-start;
-  padding: 0 14px;
-  gap: 12px;
+  padding: 0 2px;
+  gap: 6px;
   font-size: 13px;
-  color: #dedbea;
+  color: var(--ink);
 }
 main {
   padding: 32px 0 80px;
@@ -146,7 +149,7 @@ h3 {
   font-size: 21px;
   gap: 6px;
   border-radius: 14px;
-  background: #18181f;
+  background: var(--panel);
   border-color: var(--line);
   padding: 12px 0;
 }
@@ -176,7 +179,7 @@ em {
 .chosen,
 .primary,
 .week .chosen {
-  color: #1c1530;
+  color: var(--onAccent);
   background: var(--c0);
   border-color: transparent;
 }
@@ -248,14 +251,14 @@ article button {
   padding: 4px;
   color: transparent;
   background: none;
-  border: 2px solid #494955;
+  border: 2px solid var(--outline);
 }
 .tick:hover {
-  color: white;
+  color: var(--ink);
 }
 .done {
   background: var(--c1);
-  color: #132824;
+  color: var(--onAccent);
   border-color: transparent;
 }
 .item,
@@ -283,10 +286,10 @@ article button {
 }
 .item i,
 .act > i {
-  color: #8d899e;
+  color: var(--secondary);
 }
 .optional {
-  background: #222229;
+  background: var(--field);
 }
 .tag {
   font-size: 12px;
@@ -327,13 +330,13 @@ article button {
 }
 .legend .flex {
   padding: 7px 0;
-  color: #cfcedd;
+  color: var(--ink);
 }
 .legend b,
 .balance b,
 .act b {
   margin-left: auto;
-  color: white;
+  color: var(--ink);
 }
 .legend em {
   width: 9px;
@@ -347,12 +350,12 @@ article button {
 }
 .stats b {
   display: block;
-  color: white;
+  color: var(--ink);
   font-size: 19px;
   margin-top: 5px;
 }
 .balance {
-  background: #19312f;
+  background: var(--positive);
   color: var(--c1);
   margin: 0 20px 20px;
   padding: 14px;
@@ -412,7 +415,7 @@ select {
   width: 100%;
   margin-top: 5px;
   font-size: 16px;
-  color: white;
+  color: var(--ink);
   min-width: 0;
 }
 label {
@@ -625,7 +628,7 @@ input[type="search"] {
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 0;
-  background: #14141c;
+  background: var(--side);
   padding: 20px 16px;
 }
 #drawer .flex {
@@ -744,7 +747,7 @@ header strong {
   border: 1px solid var(--line);
   border-radius: 14px;
   margin: 14px 0;
-  background: #13131a;
+  background: var(--inset);
 }
 .builder fieldset .flex,
 .slot {
@@ -831,9 +834,9 @@ dialog h3 {
   margin-top: 22px;
 }
 #typeMenu {
-  border: 1px solid #404052;
+  border: 1px solid var(--edge);
   border-radius: 12px;
-  background: #22222d;
+  background: var(--field);
   overflow: hidden;
   margin: 20px 0;
 }
@@ -867,7 +870,7 @@ dialog h3 {
 #typeMenu button:hover,
 #typeMenu button:focus,
 #typeMenu button[aria-pressed="true"] {
-  background: #342d48;
+  background: var(--tint);
 }
 #typeMenu button i,
 .saved b i {
@@ -910,8 +913,8 @@ dialog h3 {
   }
 }
 .energyHero {
-  background: linear-gradient(115deg, #211e36, var(--panel) 65%);
-  border-color: #413954;
+  background: linear-gradient(115deg, var(--soft), var(--panel) 65%);
+  border-color: var(--edge);
 }
 .energyHero h3 {
   font-size: 24px;
@@ -923,7 +926,7 @@ dialog h3 {
 .weekList .act span:first-child {
   min-width: 78px;
   color: var(--c0);
-  background: #292538;
+  background: var(--tint);
 }
 .weekList .act span:nth-child(2) {
   min-width: 0;
@@ -998,7 +1001,7 @@ dialog h3 {
   border-radius: 50%;
 }
 .ring .remaining {
-  color: #eee;
+  color: var(--ink);
   font-weight: 600;
 }
 .ring .met {
@@ -1019,7 +1022,7 @@ dialog h3 {
 }
 .addWorkout {
   margin: 0 20px 18px;
-  border: 1px solid #49405f;
+  border: 1px solid var(--edge);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1029,7 +1032,7 @@ dialog h3 {
   gap: 9px;
   padding: 13px;
   margin: 0;
-  background: #2b243f;
+  background: var(--tint);
 }
 .addWorkout summary::-webkit-details-marker {
   display: none;
@@ -1064,23 +1067,23 @@ dialog h3 {
 }
 .completion {display:grid;place-items:center;flex:0 0 44px;margin:0;min-height:48px;cursor:pointer}
 .completion input {width:23px;height:23px;margin:0;accent-color:var(--c0);cursor:pointer}
-.workoutLine:has(:checked) .dayWorkout small:first-child {color:#88dfba}
+.workoutLine:has(:checked) .dayWorkout small:first-child {color:var(--success)}
 .workoutLine .dayWorkout {flex:1}
 .repeatDays {display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 18px}
 .repeatDays label {display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:1px solid var(--line);border-radius:10px;min-height:46px;margin:0;font-size:13px}
 .repeatDays input {width:16px;height:16px;margin:0;accent-color:var(--c0)}
-.repeatDays label:has(:checked) {color:var(--c0);background:#2b243f;border-color:var(--c0)}
+.repeatDays label:has(:checked) {color:var(--c0);background:var(--tint);border-color:var(--c0)}
 @media(max-width:740px){.repeatDays {grid-template-columns:repeat(4,1fr)}}
 .estimates table {width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;text-align:right;margin:18px 0}
 .estimates th,.estimates td {padding:8px 5px;border-bottom:1px solid var(--line)}
 .estimates th:first-child {width:14%;text-align:left}
 .estimates > .head {padding-inline:5px}
 @media(max-width:600px){.estimates > .head {padding-inline:2px}}
-.estimates thead {font-size:14px;color:#bcbace}
+.estimates thead {font-size:14px;color:var(--secondary)}
 .estimates input {margin:0;width:100%;min-width:0;padding:9px;text-align:right;font-size:16px;appearance:textfield}
 .estimates input::-webkit-inner-spin-button,.estimates input::-webkit-outer-spin-button {appearance:none}
 .estimates input:focus {outline:2px solid var(--c0)}
-.estimates tfoot {color:var(--c0);background:#282339;font-weight:700}
+.estimates tfoot {color:var(--c0);background:var(--tint);font-weight:700}
 .estimates tfoot > tr > * {padding-block:15px}
 .estimates .flex:last-child {justify-content:space-between;flex-wrap:wrap}
 @media(max-width:600px){
@@ -1106,34 +1109,136 @@ dialog h3 {
 .workoutGroup h4 small {margin-left:auto}
 .workoutGroup .saved {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 .workoutGroup .saved p {margin:6px 0 0}
-.progressForm summary {display:flex;align-items:center;gap:8px;padding:13px;border:1px solid #54466e;background:#282238;border-radius:10px;color:#dbc9ff;font-weight:600;cursor:pointer}
+.progressForm summary {display:flex;align-items:center;gap:8px;padding:13px;border:1px solid var(--edge);background:var(--tint);border-radius:10px;color:var(--secondary);font-weight:600;cursor:pointer}
 .progressForm summary::-webkit-details-marker {display:none}
 .progressForm summary::after {content:"＋";margin-left:auto;font-size:19px;line-height:1}
 .progressForm[open] summary::after {content:"−"}
 .weightSteps {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.weightSteps button[aria-pressed=true] {background:var(--c0);color:#14141c}
+.weightSteps button[aria-pressed=true] {background:var(--c0);color:var(--onAccent)}
 .formClip {max-width:560px;margin:14px auto;font-size:13px;text-align:right}
 .formClip iframe {display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:12px;background:#09090f;margin-bottom:8px}
 .rates input[hidden] {display:none}
 .dayWorkout > i:last-child {transition:transform .18s ease}
 .dayWorkout[aria-expanded=true] > i:last-child {transform:rotate(90deg);color:var(--c0)}
-.workoutPanel {background:#13131d;border-left:3px solid var(--c0);margin:0 12px 12px;border-radius:10px;overflow:hidden}
+.workoutPanel {background:var(--inset);border-left:3px solid var(--c0);margin:0 12px 12px;border-radius:10px;overflow:hidden}
 .breakdownLine {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
 .breakdownLine small {display:block;margin:4px 0}
 .breakdownLine + .breakdownLine {border-top:1px solid var(--line)}
 @media(max-width:500px){.workoutPanel{margin-inline:4px}.workoutPanel .item span:first-child{min-width:0;overflow-wrap:anywhere}.breakdownLine{padding:10px}}
 .loadGuide {padding:12px 0}
 .loadStats {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0}
-.loadStats span {background:#262535;border-radius:10px;padding:12px 2px;text-align:center}
+.loadStats span {background:var(--field);border-radius:10px;padding:12px 2px;text-align:center}
 .loadStats small,.loadGuide>small,.loadDisplay>small {display:block;margin:5px 0 8px}
 .loadStats span:nth-child(2) b {color:var(--c0)}
 .loadStats span:last-child b {color:var(--c1)}
 .loadGuide .weightSteps button {min-height:42px;padding:8px 11px}
-.loadGuide .loadError {color:#ffbb85}
+.loadGuide .loadError {color:var(--warning)}
 .loadDisplay {margin-bottom:18px}
 .loadGuide .customLoad[hidden] {display:none}
 @media(max-width:440px){.loadStats small{font-size:11px}.loadStats b{font-size:14px}.loadGuide button{font-size:13px}}
+
+:root {
+  --canvas: #0e0e14;
+  --ink: #f7f6ff;
+  --bar: #121219;
+  --side: #14141c;
+  --field: #23232e;
+  --edge: #32323f;
+  --hover: #302e40;
+  --tint: #2b243f;
+  --soft: #211e36;
+  --inset: #13131a;
+  --onAccent: #1c1530;
+  --secondary: #bcbace;
+  --positive: #19312f;
+  --success: #88dfba;
+  --warning: #ffbb85;
+  --outline: #494955;
+  --track: #383749;
+}
+
+:root[data-theme=dusk] {
+  --canvas: #29263b;
+  --ink: #fffaff;
+  --bar: #312d46;
+  --side: #332f48;
+  --field: #49435e;
+  --edge: #655d7c;
+  --hover: #514967;
+  --tint: #504268;
+  --soft: #493d63;
+  --inset: #302b44;
+  --onAccent: #201531;
+  --secondary: #e4daef;
+  --positive: #274448;
+  --success: #96ebca;
+  --warning: #ffca99;
+  --outline: #887f9f;
+  --track: #615a78;
+  --c0: #cbb3ff;
+  --c1: #80e6cb;
+  --c2: #ffb891;
+  --c3: #97c8ff;
+  --c4: #ffabcf;
+  --line: #554e6d;
+  --muted: #d1c9e3;
+  --panel: #3b3650;
+}
+
+:root[data-theme=light] {
+  --canvas: #f5f5fb;
+  --ink: #201e32;
+  --bar: #ffffff;
+  --side: #fbfaff;
+  --field: #f4f3fa;
+  --edge: #d6d2e4;
+  --hover: #e4dff5;
+  --tint: #ece6ff;
+  --soft: #f1edff;
+  --inset: #f8f7fd;
+  --onAccent: #ffffff;
+  --secondary: #504960;
+  --positive: #def7ef;
+  --success: #05644e;
+  --warning: #924100;
+  --outline: #89829f;
+  --track: #e1deed;
+  --c0: #6841c7;
+  --c1: #08765e;
+  --c2: #b44809;
+  --c3: #225eae;
+  --c4: #ab326c;
+  --line: #e1deeb;
+  --muted: #635f76;
+  --panel: #ffffff;
+}
+
+:root[data-theme=light] {color-scheme:light}
+[data-theme=light] button:hover {filter:brightness(.96)}
+.themeSwitch {display:flex; padding:3px; background:var(--field);border:1px solid var(--edge);border-radius:14px}
+.themeSwitch button {background:transparent;border:0;color:var(--muted);padding:0 12px;height:38px;font-size:13px;gap:6px;justify-content:center}
+.themeSwitch svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.themeSwitch button[aria-pressed=true] {background:var(--c0);color:var(--onAccent)}
+@media(max-width:600px){
+ .themeSwitch span {display:none}
+ .themeSwitch button {width:40px;padding:0}
+ header strong {font-size:21px}
+}
+@media(max-width:360px){header strong img {display:none}}
+.watchClip {position:relative;aspect-ratio:16/9;justify-content:center;background:#171621;border-radius:12px;overflow:hidden;text-decoration:none}
+.watchClip img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.watchClip span {position:relative;display:flex;align-items:center;gap:8px;color:white;background:#101018eb;border-radius:24px;padding:12px 16px;font-weight:600}
+.formClip summary {padding:12px 0;color:var(--c0);cursor:pointer}
 </style>
+  <script>
+    function setTheme(mode) {
+      if (!["light","dusk","dark"].includes(mode)) mode="dark";
+      document.documentElement.dataset.theme=mode;
+      document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue("--bar").trim();
+      document.querySelectorAll(".themeSwitch button").forEach(b=>b.setAttribute("aria-pressed",b.value===mode));
+    }
+    try { setTheme(localStorage.getItem("fitrack-theme")); } catch { setTheme("dark"); }
+  </script>
   <header>
     <div class="wrap flex">
       <button
@@ -1147,8 +1252,22 @@ dialog h3 {
       </button>
       <strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD0UlEQVR4nO3d3W0bSRCF0dZic3FWzsGROAY7C4fiaLwPAgSurEtxZnp+qnjOkwG/jNhfV8mUQL/8+vFnwEf+OfsBuC5xEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iD69+wHONTXb1/e/vzz++8Tn6SElyf5CIbbLG5J5I6nWCupjPt/Rf84Pj1+fST942A1cYwxxtdvX8yPvzWPw5Fv0TwOtugcx9KxYcy80zkONhIHUds47Ijt2saxjqRu9YzDGU/RMw6maBiHsTFLwziYRRzvGTxvusXhaCfqFgcTtYrD2JirVRyziOyVOIj6xOG6T9cnDqZrEsf0sWEOjTZxsIcOcbjlO+kQBzsRB1H5OPbbKbZV+TjYT+04XO5d1Y5jER/FsdQTxTGW9/Hkk6lwHE9+cgcoHMcidsoKVeMwNg5QNY5FbseGEfK4p4hji2ceUSXjeOYDO1LJOBaxR1arF4excZh6cSzy4djwVtiDisXxtOd0imJxcKTOcfhWdKNKcUzcKb7teESlOBYxNrYr85/xtLm7R34hG29ImTgWuebYKNd327XyqYMDKlfGqBLHFV7ZLc9whedfoUYci1xzp1RUII6i1+5N3ecvEMcixsZEV49j12t3wFthdcfGuH4cnGjC+xzXuRx2ylwmx46uc23W6RPHurFh2NzRJ45jVB8GizSJ44IDoEFGTeJgDz1/Knu6FWPjgsOvw+TY+LL6rbCkQxwNXHBsjAZxXPBlbTNaysfRwAX7flU4jp/ff896WS97POeqGse5x3lncbTZKaPiP2Wb3fIrfznFJseVX8p+JkwOB/am004Z5SbHfk55K+zi90ocROKYptlOGeI40cV3yhDHLT+Be0ccc7QMRRznuP5OGeLgDnH8z7oL3XKnDHFstC6LEjtliGO7rmNjiIM7xHG0KjtliONvhQ5vb+I4VK3yxEEkDiJxfGCn4V9rpwxxcIc4iMRxkHI7ZYiDO8TxsYoXfTpxHKFoauIgEgeROCKf7yAOInEQiWNfdXfKEMd9pY92O3EQiWNH1QePOIjEsZfqY2OI41MNzng1cRCJYxc95o04iMTxuR5jYAVxzNcmJnEQieMhjw+DNmNjjPHy68efs5+hjPuf09Ipi1cmxwJ3jr9fGcPkWOd2hLTM4pU4iKwVInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIPoPDE3YOTlxjSEAAAAASUVORK5CYII=" width="36" />FiTrack</strong>
 
+      <div class="themeSwitch" role="group" aria-label="Appearance">
+<button value="light" title="Light" aria-label="Light"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg><span>Light</span></button>
+<button value="dusk" title="Dusk" aria-label="Dusk"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 4v3M3 8l2 2m16-2-2 2"/></svg><span>Dusk</span></button>
+<button value="dark" title="Dark" aria-label="Dark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg><span>Dark</span></button>
+      </div>
     </div>
   </header>
+  <script>
+    setTheme(document.documentElement.dataset.theme);
+    document.querySelector(".themeSwitch").onclick = event => {
+      const button=event.target.closest("button");
+      if (!button) return;
+      setTheme(button.value);
+      try { localStorage.setItem("fitrack-theme",button.value); } catch {}
+    };
+  </script>
   <main class="wrap"></main>
   <dialog></dialog>
   <dialog id="drawer" aria-label="Main menu">
@@ -1156,7 +1275,10 @@ dialog h3 {
       <strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD0UlEQVR4nO3d3W0bSRCF0dZic3FWzsGROAY7C4fiaLwPAgSurEtxZnp+qnjOkwG/jNhfV8mUQL/8+vFnwEf+OfsBuC5xEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iD69+wHONTXb1/e/vzz++8Tn6SElyf5CIbbLG5J5I6nWCupjPt/Rf84Pj1+fST942A1cYwxxtdvX8yPvzWPw5Fv0TwOtugcx9KxYcy80zkONhIHUds47Ijt2saxjqRu9YzDGU/RMw6maBiHsTFLwziYRRzvGTxvusXhaCfqFgcTtYrD2JirVRyziOyVOIj6xOG6T9cnDqZrEsf0sWEOjTZxsIcOcbjlO+kQBzsRB1H5OPbbKbZV+TjYT+04XO5d1Y5jER/FsdQTxTGW9/Hkk6lwHE9+cgcoHMcidsoKVeMwNg5QNY5FbseGEfK4p4hji2ceUSXjeOYDO1LJOBaxR1arF4excZh6cSzy4djwVtiDisXxtOd0imJxcKTOcfhWdKNKcUzcKb7teESlOBYxNrYr85/xtLm7R34hG29ImTgWuebYKNd327XyqYMDKlfGqBLHFV7ZLc9whedfoUYci1xzp1RUII6i1+5N3ecvEMcixsZEV49j12t3wFthdcfGuH4cnGjC+xzXuRx2ylwmx46uc23W6RPHurFh2NzRJ45jVB8GizSJ44IDoEFGTeJgDz1/Knu6FWPjgsOvw+TY+LL6rbCkQxwNXHBsjAZxXPBlbTNaysfRwAX7flU4jp/ff896WS97POeqGse5x3lncbTZKaPiP2Wb3fIrfznFJseVX8p+JkwOB/am004Z5SbHfk55K+zi90ocROKYptlOGeI40cV3yhDHLT+Be0ccc7QMRRznuP5OGeLgDnH8z7oL3XKnDHFstC6LEjtliGO7rmNjiIM7xHG0KjtliONvhQ5vb+I4VK3yxEEkDiJxfGCn4V9rpwxxcIc4iMRxkHI7ZYiDO8TxsYoXfTpxHKFoauIgEgeROCKf7yAOInEQiWNfdXfKEMd9pY92O3EQiWNH1QePOIjEsZfqY2OI41MNzng1cRCJYxc95o04iMTxuR5jYAVxzNcmJnEQieMhjw+DNmNjjPHy68efs5+hjPuf09Ipi1cmxwJ3jr9fGcPkWOd2hLTM4pU4iKwVInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIPoPDE3YOTlxjSEAAAAASUVORK5CYII=" width="36" />FiTrack</strong
       ><button aria-label="Close menu" onclick="closeMenu()">✕</button>
     </div>
-    <button id="sync" aria-live="polite" onclick="closeMenu(); account()">Sign in</button>
+    <div class="accountBar">
+      <button id="sync" aria-live="polite" title="Cloud sync and device settings" onclick="closeMenu(); account()" hidden></button>
+      <button id="authAction" onclick="closeMenu(); user ? confirmSignOut() : account()">Sign In</button>
+    </div>
     <nav aria-label="Main navigation"></nav>
   </dialog>
   <script>var supabase=(function(e){function t(e,t){var n={};for(var r in e)Object.prototype.hasOwnProperty.call(e,r)&&t.indexOf(r)<0&&(n[r]=e[r]);if(e!=null&&typeof Object.getOwnPropertySymbols==`function`)for(var i=0,r=Object.getOwnPropertySymbols(e);i<r.length;i++)t.indexOf(r[i])<0&&Object.prototype.propertyIsEnumerable.call(e,r[i])&&(n[r[i]]=e[r[i]]);return n}function n(e,t,n,r){function i(e){return e instanceof n?e:new n(function(t){t(e)})}return new(n||=Promise)(function(n,a){function o(e){try{c(r.next(e))}catch(e){a(e)}}function s(e){try{c(r.throw(e))}catch(e){a(e)}}function c(e){e.done?n(e.value):i(e.value).then(o,s)}c((r=r.apply(e,t||[])).next())})}let r=e=>e?(...t)=>e(...t):(...e)=>fetch(...e);var i=class extends Error{constructor(e,t=`FunctionsError`,n){super(e),this.name=t,this.context=n}toJSON(){return{name:this.name,message:this.message,context:this.context}}},a=class extends i{constructor(e){super(`Failed to send a request to the Edge Function`,`FunctionsFetchError`,e)}},o=class extends i{constructor(e){super(`Relay Error invoking the Edge Function`,`FunctionsRelayError`,e)}},s=class extends i{constructor(e){super(`Edge Function returned a non-2xx status code`,`FunctionsHttpError`,e)}},c;(function(e){e.Any=`any`,e.ApNortheast1=`ap-northeast-1`,e.ApNortheast2=`ap-northeast-2`,e.ApSouth1=`ap-south-1`,e.ApSoutheast1=`ap-southeast-1`,e.ApSoutheast2=`ap-southeast-2`,e.CaCentral1=`ca-central-1`,e.EuCentral1=`eu-central-1`,e.EuWest1=`eu-west-1`,e.EuWest2=`eu-west-2`,e.EuWest3=`eu-west-3`,e.SaEast1=`sa-east-1`,e.UsEast1=`us-east-1`,e.UsWest1=`us-west-1`,e.UsWest2=`us-west-2`})(c||={});var l=class{constructor(e,{headers:t={},customFetch:n,region:i=c.Any}={}){this.url=e,this.headers=t,this.region=i,this.fetch=r(n)}setAuth(e){this.headers.Authorization=`Bearer ${e}`}invoke(e){return n(this,arguments,void 0,function*(e,t={}){var n;let r,i,c;try{let{headers:n,method:l,body:u,signal:d,timeout:f}=t,p={},{region:m}=t;m||=this.region;let h=new URL(`${this.url}/${e}`);m&&m!==`any`&&(p[`x-region`]=m,h.searchParams.set(`forceFunctionRegion`,m));let g,ee=!!n&&Object.keys(n).some(e=>e.toLowerCase()===`content-type`);u&&!ee?typeof Blob<`u`&&u instanceof Blob||u instanceof ArrayBuffer?(p[`Content-Type`]=u.type||`application/octet-stream`,g=u):typeof u==`string`?(p[`Content-Type`]=`text/plain`,g=u):typeof FormData<`u`&&u instanceof FormData?g=u:(p[`Content-Type`]=`application/json`,g=JSON.stringify(u)):g=u&&typeof u!=`string`&&!(typeof Blob<`u`&&u instanceof Blob)&&!(u instanceof ArrayBuffer)&&!(typeof FormData<`u`&&u instanceof FormData)?JSON.stringify(u):u;let te=d;f&&(i=new AbortController,r=setTimeout(()=>i.abort(),f),d?(te=i.signal,c=()=>i.abort(),d.addEventListener(`abort`,c)):te=i.signal);let _=yield this.fetch(h.toString(),{method:l||`POST`,headers:Object.assign(Object.assign(Object.assign({},p),this.headers),n),body:g,signal:te}).catch(e=>{throw new a(e)}),ne=_.headers.get(`x-relay-error`);if(ne&&ne===`true`)throw new o(_);if(!_.ok)throw new s(_);let re=(_.headers.get(`Content-Type`)??`text/plain`).split(`;`)[0].trim().toLowerCase(),ie;return ie=re===`application/json`?yield _.json():re===`application/octet-stream`||re===`application/pdf`?yield _.blob():re===`text/event-stream`?_:re===`multipart/form-data`?yield _.formData():yield _.text(),{data:ie,error:null,response:_}}catch(e){return{data:null,error:e,response:e instanceof s||e instanceof o?e.context:void 0}}finally{r&&clearTimeout(r),c&&((n=t.signal)==null||n.removeEventListener(`abort`,c))}})}},u=class extends Error{constructor(e){super(e.message),this.name=`PostgrestError`,this.details=e.details,this.hint=e.hint,this.code=e.code}toJSON(){return{name:this.name,message:this.message,details:this.details,hint:this.hint,code:this.code}}};let d=e=>Math.min(1e3*2**e,3e4),f=[520,503],p=[`GET`,`HEAD`,`OPTIONS`];function m(e){"@babel/helpers - typeof";return m=typeof Symbol==`function`&&typeof Symbol.iterator==`symbol`?function(e){return typeof e}:function(e){return e&&typeof Symbol==`function`&&e.constructor===Symbol&&e!==Symbol.prototype?`symbol`:typeof e},m(e)}function h(e,t){if(m(e)!=`object`||!e)return e;var n=e[Symbol.toPrimitive];if(n!==void 0){var r=n.call(e,t||`default`);if(m(r)!=`object`)return r;throw TypeError(`@@toPrimitive must return a primitive value.`)}return(t===`string`?String:Number)(e)}function g(e){var t=h(e,`string`);return m(t)==`symbol`?t:t+``}function ee(e,t,n){return(t=g(t))in e?Object.defineProperty(e,t,{value:n,enumerable:!0,configurable:!0,writable:!0}):e[t]=n,e}function te(e,t){var n=Object.keys(e);if(Object.getOwnPropertySymbols){var r=Object.getOwnPropertySymbols(e);t&&(r=r.filter(function(t){return Object.getOwnPropertyDescriptor(e,t).enumerable})),n.push.apply(n,r)}return n}function _(e){for(var t=1;t<arguments.length;t++){var n=arguments[t]==null?{}:arguments[t];t%2?te(Object(n),!0).forEach(function(t){ee(e,t,n[t])}):Object.getOwnPropertyDescriptors?Object.defineProperties(e,Object.getOwnPropertyDescriptors(n)):te(Object(n)).forEach(function(t){Object.defineProperty(e,t,Object.getOwnPropertyDescriptor(n,t))})}return e}function ne(e,t){return new Promise(n=>{if(t?.aborted){n();return}let r=setTimeout(()=>{t?.removeEventListener(`abort`,i),n()},e);function i(){clearTimeout(r),n()}t?.addEventListener(`abort`,i)})}function re(e,t,n,r){return!(!r||n>=3||!p.includes(e)||!f.includes(t))}async function ie(e,t,n,r){let i=0;for(;;){let a=_({},n.headers);i>0&&(a[`X-Retry-Count`]=String(i));let o;try{o=await e(t,{method:n.method,headers:a,body:n.body,signal:n.signal})}catch(e){if(e?.name===`AbortError`||e?.code===`ABORT_ERR`||e?.name===`TimeoutError`&&n.signal?.aborted||!p.includes(n.method))throw e;if(r&&i<3){let e=d(i);i++,await ne(e,n.signal);continue}throw e}if(re(n.method,o.status,i,r)){let e=o.headers?.get(`Retry-After`)??null,t=e===null?d(i):Math.max(0,parseInt(e,10)||0)*1e3;await o.text(),i++,await ne(t,n.signal);continue}return o}}var ae=class{constructor(e){this.shouldThrowOnError=!1,this.retryEnabled=!0,this.method=e.method,this.url=e.url,this.headers=new Headers(e.headers),this.schema=e.schema,this.body=e.body,this.shouldThrowOnError=e.shouldThrowOnError??!1,this.signal=e.signal,this.isMaybeSingle=e.isMaybeSingle??!1,this.shouldStripNulls=e.shouldStripNulls??!1,this.urlLengthLimit=e.urlLengthLimit??8e3,this.retryEnabled=e.retry??!0,e.fetch?this.fetch=e.fetch:this.fetch=fetch}throwOnError(){return this.shouldThrowOnError=!0,this}stripNulls(){if(this.headers.get(`Accept`)===`text/csv`)throw Error(`stripNulls() cannot be used with csv()`);return this.shouldStripNulls=!0,this}setHeader(e,t){return this.headers=new Headers(this.headers),this.headers.set(e,t),this}retry(e){return this.retryEnabled=e,this}then(e,t){var n=this;if(this.schema===void 0||([`GET`,`HEAD`].includes(this.method)?this.headers.set(`Accept-Profile`,this.schema):this.headers.set(`Content-Profile`,this.schema)),this.method!==`GET`&&this.method!==`HEAD`&&this.headers.set(`Content-Type`,`application/json`),this.shouldStripNulls){let e=this.headers.get(`Accept`);e===`application/vnd.pgrst.object+json`?this.headers.set(`Accept`,`application/vnd.pgrst.object+json;nulls=stripped`):(!e||e===`application/json`)&&this.headers.set(`Accept`,`application/vnd.pgrst.array+json;nulls=stripped`)}let r=this.fetch,i=(async()=>{let e={};n.headers.forEach((t,n)=>{e[n]=t});let t=await ie(r,n.url.toString(),{method:n.method,headers:e,body:JSON.stringify(n.body,(e,t)=>typeof t==`bigint`?t.toString():t),signal:n.signal},n.retryEnabled);return await n.processResponse(t)})();return this.shouldThrowOnError||(i=i.catch(e=>{let t=``,n=``,r=``,i=e?.cause;if(i){let n=i?.message??``,r=i?.code??``;t=`${e?.name??`FetchError`}: ${e?.message}`,t+=`\n\nCaused by: ${i?.name??`Error`}: ${n}`,r&&(t+=` (${r})`),i?.stack&&(t+=`\n${i.stack}`)}else t=e?.stack??``;let a=this.url.toString().length;return e?.name===`AbortError`||e?.code===`ABORT_ERR`?(r=``,n=`Request was aborted (timeout or manual cancellation)`,a>this.urlLengthLimit&&(n+=`. Note: Your request URL is ${a} characters, which may exceed server limits. If selecting many fields, consider using views. If filtering with large arrays (e.g., .in('id', [many IDs])), consider using an RPC function to pass values server-side.`)):(i?.name===`HeadersOverflowError`||i?.code===`UND_ERR_HEADERS_OVERFLOW`)&&(r=``,n=`HTTP headers exceeded server limits (typically 16KB)`,a>this.urlLengthLimit&&(n+=`. Your request URL is ${a} characters. If selecting many fields, consider using views. If filtering with large arrays (e.g., .in('id', [200+ IDs])), consider using an RPC function instead.`)),{success:!1,error:{message:`${e?.name??`FetchError`}: ${e?.message}`,details:t,hint:n,code:r},data:null,count:null,status:0,statusText:``}})),i.then(e,t)}async processResponse(e){var t=this;let n=null,r=null,i=null,a=e.status,o=e.statusText;if(e.ok){if(t.method!==`HEAD`){let i=await e.text();if(i!==``)if(t.headers.get(`Accept`)===`text/csv`)r=i;else if(t.headers.get(`Accept`)&&t.headers.get(`Accept`)?.includes(`application/vnd.pgrst.plan+text`))r=i;else try{r=JSON.parse(i)}catch{if(n={message:i},r=null,t.shouldThrowOnError)throw new u({message:i,details:``,hint:``,code:``})}}let s=t.headers.get(`Prefer`)?.match(/count=(exact|planned|estimated)/),c=e.headers.get(`content-range`)?.split(`/`);if(s&&c&&c.length>1&&(i=parseInt(c[1])),t.isMaybeSingle&&Array.isArray(r))if(r.length>1){if(n={code:`PGRST116`,details:`Results contain ${r.length} rows, application/vnd.pgrst.object+json requires 1 row`,hint:null,message:`JSON object requested, multiple (or no) rows returned`},r=null,i=null,a=406,o=`Not Acceptable`,t.shouldThrowOnError)throw new u(_(_({},n),{},{hint:n.hint??``}))}else r=r.length===1?r[0]:null}else{let i=await e.text();try{n=JSON.parse(i),Array.isArray(n)&&e.status===404&&(r=[],n=null,a=200,o=`OK`)}catch{e.status===404&&i===``?(a=204,o=`No Content`):n={message:i}}if(n&&t.shouldThrowOnError)throw new u(n)}return{success:n===null,error:n,data:r,count:i,status:a,statusText:o}}returns(){return this}overrideTypes(){return this}};function oe(e){let t=e.indexOf(`=`);return t===-1?null:e.slice(0,t)}function se(e){return(e??``).split(`,`).map(e=>e.trim()).filter(e=>e!==``)}function ce(e,t){if(t.length===0)return;let n=new Set(t.map(oe)),r=se(e.get(`Prefer`)).filter(e=>!n.has(oe(e)));e.set(`Prefer`,[...r,...t].join(`, `))}var le=class extends ae{throwOnError(){return super.throwOnError()}select(e){let t=!1,n=(e??`*`).split(``).map(e=>/\s/.test(e)&&!t?``:(e===`"`&&(t=!t),e)).join(``);return this.url.searchParams.set(`select`,n),this.headers.append(`Prefer`,`return=representation`),this}order(e,{ascending:t=!0,nullsFirst:n,foreignTable:r,referencedTable:i=r}={}){let a=i?`${i}.order`:`order`,o=this.url.searchParams.get(a);return this.url.searchParams.set(a,`${o?`${o},`:``}${e}.${t?`asc`:`desc`}${n===void 0?``:n?`.nullsfirst`:`.nullslast`}`),this}limit(e,{foreignTable:t,referencedTable:n=t}={}){let r=n===void 0?`limit`:`${n}.limit`;return this.url.searchParams.set(r,`${e}`),this}range(e,t,{foreignTable:n,referencedTable:r=n}={}){let i=r===void 0?`offset`:`${r}.offset`,a=r===void 0?`limit`:`${r}.limit`;return this.url.searchParams.set(i,`${e}`),this.url.searchParams.set(a,`${t-e+1}`),this}abortSignal(e){return this.signal=e,this}single(){return this.headers.set(`Accept`,`application/vnd.pgrst.object+json`),this}maybeSingle(){return this.isMaybeSingle=!0,this}csv(){return this.headers.set(`Accept`,`text/csv`),this}geojson(){return this.headers.set(`Accept`,`application/geo+json`),this}explain({analyze:e=!1,verbose:t=!1,settings:n=!1,buffers:r=!1,wal:i=!1,format:a=`text`}={}){let o=[e?`analyze`:null,t?`verbose`:null,n?`settings`:null,r?`buffers`:null,i?`wal`:null].filter(Boolean).join(`|`),s=this.headers.get(`Accept`)??`application/json`;return this.headers.set(`Accept`,`application/vnd.pgrst.plan+${a}; for="${s}"; options=${o};`),this}rollback(){return ce(this.headers,[`tx=rollback`]),this}returns(){return this}maxAffected(e){return ce(this.headers,[`handling=strict`,`max-affected=${e}`]),this}};let ue=RegExp(`[,()]`);var v=class extends le{throwOnError(){return super.throwOnError()}eq(e,t){return this.url.searchParams.append(e,`eq.${t}`),this}neq(e,t){return this.url.searchParams.append(e,`neq.${t}`),this}gt(e,t){return this.url.searchParams.append(e,`gt.${t}`),this}gte(e,t){return this.url.searchParams.append(e,`gte.${t}`),this}lt(e,t){return this.url.searchParams.append(e,`lt.${t}`),this}lte(e,t){return this.url.searchParams.append(e,`lte.${t}`),this}like(e,t){return this.url.searchParams.append(e,`like.${t}`),this}likeAllOf(e,t){return this.url.searchParams.append(e,`like(all).{${t.join(`,`)}}`),this}likeAnyOf(e,t){return this.url.searchParams.append(e,`like(any).{${t.join(`,`)}}`),this}ilike(e,t){return this.url.searchParams.append(e,`ilike.${t}`),this}ilikeAllOf(e,t){return this.url.searchParams.append(e,`ilike(all).{${t.join(`,`)}}`),this}ilikeAnyOf(e,t){return this.url.searchParams.append(e,`ilike(any).{${t.join(`,`)}}`),this}regexMatch(e,t){return this.url.searchParams.append(e,`match.${t}`),this}regexIMatch(e,t){return this.url.searchParams.append(e,`imatch.${t}`),this}is(e,t){return this.url.searchParams.append(e,`is.${t}`),this}isDistinct(e,t){return this.url.searchParams.append(e,`isdistinct.${t}`),this}in(e,t){let n=Array.from(new Set(t)).map(e=>typeof e==`string`&&ue.test(e)?`"${e}"`:`${e}`).join(`,`);return this.url.searchParams.append(e,`in.(${n})`),this}notIn(e,t){let n=Array.from(new Set(t)).map(e=>typeof e==`string`&&ue.test(e)?`"${e}"`:`${e}`).join(`,`);return this.url.searchParams.append(e,`not.in.(${n})`),this}contains(e,t){return typeof t==`string`?this.url.searchParams.append(e,`cs.${t}`):Array.isArray(t)?this.url.searchParams.append(e,`cs.{${t.join(`,`)}}`):this.url.searchParams.append(e,`cs.${JSON.stringify(t)}`),this}containedBy(e,t){return typeof t==`string`?this.url.searchParams.append(e,`cd.${t}`):Array.isArray(t)?this.url.searchParams.append(e,`cd.{${t.join(`,`)}}`):this.url.searchParams.append(e,`cd.${JSON.stringify(t)}`),this}rangeGt(e,t){return this.url.searchParams.append(e,`sr.${t}`),this}rangeGte(e,t){return this.url.searchParams.append(e,`nxl.${t}`),this}rangeLt(e,t){return this.url.searchParams.append(e,`sl.${t}`),this}rangeLte(e,t){return this.url.searchParams.append(e,`nxr.${t}`),this}rangeAdjacent(e,t){return this.url.searchParams.append(e,`adj.${t}`),this}overlaps(e,t){return typeof t==`string`?this.url.searchParams.append(e,`ov.${t}`):this.url.searchParams.append(e,`ov.{${t.join(`,`)}}`),this}textSearch(e,t,{config:n,type:r}={}){let i=``;r===`plain`?i=`pl`:r===`phrase`?i=`ph`:r===`websearch`&&(i=`w`);let a=n===void 0?``:`(${n})`;return this.url.searchParams.append(e,`${i}fts${a}.${t}`),this}match(e){return Object.entries(e).filter(([e,t])=>t!==void 0).forEach(([e,t])=>{this.url.searchParams.append(e,`eq.${t}`)}),this}not(e,t,n){return this.url.searchParams.append(e,`not.${t}.${n}`),this}or(e,{foreignTable:t,referencedTable:n=t}={}){let r=n?`${n}.or`:`or`;return this.url.searchParams.append(r,`(${e})`),this}filter(e,t,n){return this.url.searchParams.append(e,`${t}.${n}`),this}},de=class{constructor(e,{headers:t={},schema:n,fetch:r,urlLengthLimit:i=8e3,retry:a}){this.url=e,this.headers=new Headers(t),this.schema=n,this.fetch=r,this.urlLengthLimit=i,this.retry=a}cloneRequestState(){return{url:new URL(this.url.toString()),headers:new Headers(this.headers)}}select(e,t){let{head:n=!1,count:r}=t??{},i=n?`HEAD`:`GET`,a=!1,o=(e??`*`).split(``).map(e=>/\s/.test(e)&&!a?``:(e===`"`&&(a=!a),e)).join(``),{url:s,headers:c}=this.cloneRequestState();return s.searchParams.set(`select`,o),r&&c.append(`Prefer`,`count=${r}`),new v({method:i,url:s,headers:c,schema:this.schema,fetch:this.fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}insert(e,{count:t,defaultToNull:n=!0}={}){let{url:r,headers:i}=this.cloneRequestState();if(t&&i.append(`Prefer`,`count=${t}`),n||i.append(`Prefer`,`missing=default`),Array.isArray(e)){let t=e.reduce((e,t)=>e.concat(Object.keys(t)),[]);if(t.length>0){let e=[...new Set(t)].map(e=>`"${e}"`);r.searchParams.set(`columns`,e.join(`,`))}}return new v({method:`POST`,url:r,headers:i,schema:this.schema,body:e,fetch:this.fetch??fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}upsert(e,{onConflict:t,ignoreDuplicates:n=!1,count:r,defaultToNull:i=!0}={}){let{url:a,headers:o}=this.cloneRequestState();if(o.append(`Prefer`,`resolution=${n?`ignore`:`merge`}-duplicates`),t!==void 0&&a.searchParams.set(`on_conflict`,t),r&&o.append(`Prefer`,`count=${r}`),i||o.append(`Prefer`,`missing=default`),Array.isArray(e)){let t=e.reduce((e,t)=>e.concat(Object.keys(t)),[]);if(t.length>0){let e=[...new Set(t)].map(e=>`"${e}"`);a.searchParams.set(`columns`,e.join(`,`))}}return new v({method:`POST`,url:a,headers:o,schema:this.schema,body:e,fetch:this.fetch??fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}update(e,{count:t}={}){let{url:n,headers:r}=this.cloneRequestState();return t&&r.append(`Prefer`,`count=${t}`),new v({method:`PATCH`,url:n,headers:r,schema:this.schema,body:e,fetch:this.fetch??fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}delete({count:e}={}){let{url:t,headers:n}=this.cloneRequestState();return e&&n.append(`Prefer`,`count=${e}`),new v({method:`DELETE`,url:t,headers:n,schema:this.schema,fetch:this.fetch??fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}};function fe(e,t){try{let t=JSON.parse(e);if(t&&typeof t==`object`&&!Array.isArray(t))return new u({message:String(t.message??e),details:t.details??``,hint:t.hint??``,code:t.code??``})}catch{}return new u({message:e||t,details:``,hint:``,code:``})}function pe(e,t,n){let r=e;return{success:!1,error:new u({message:`${r?.name??`FetchError`}: ${r?.message}`,details:``,hint:``,code:``}),data:null,count:null,status:t,statusText:n}}function me(e,t){return t===void 0||t<=0?e:(n,r)=>{let i=new AbortController,a=setTimeout(()=>i.abort(),t),o=r?.signal;if(o){if(o.aborted)return clearTimeout(a),e(n,r);let t=()=>{clearTimeout(a),i.abort()};return o.addEventListener(`abort`,t,{once:!0}),e(n,_(_({},r),{},{signal:i.signal})).finally(()=>{clearTimeout(a),o.removeEventListener(`abort`,t)})}return e(n,_(_({},r),{},{signal:i.signal})).finally(()=>clearTimeout(a))}}var he=class e{constructor(e,{headers:t={},schema:n,fetch:r,timeout:i,urlLengthLimit:a=8e3,retry:o,wrapFetch:s}={}){this.url=e,this.headers=new Headers(t),this.schemaName=n,this.urlLengthLimit=a,this.timeout=i,this.wrapFetch=s,this.baseFetch=r??globalThis.fetch,this.fetch=this.baseFetch?this.decorateFetch(this.baseFetch):void 0,this.retry=o}decorateFetch(e){return me(this.wrapFetch?this.wrapFetch(e):e,this.timeout)}from(e,t){if(!e||typeof e!=`string`||e.trim()===``)throw Error(`Invalid relation name: relation must be a non-empty string.`);return new de(new URL(`${this.url}/${e}`),{headers:new Headers(this.headers),schema:this.schemaName,fetch:t?.fetch?this.decorateFetch(t.fetch):this.fetch,urlLengthLimit:t?.urlLengthLimit??this.urlLengthLimit,retry:t?.retry??this.retry})}schema(t){return new e(this.url,{headers:this.headers,schema:t,fetch:this.baseFetch,timeout:this.timeout,wrapFetch:this.wrapFetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}async getOpenApiSpec(){var e=this;let t=new Headers(e.headers);t.set(`Accept`,`application/openapi+json`),e.schemaName&&t.set(`Accept-Profile`,e.schemaName);let n={};t.forEach((e,t)=>{n[t]=e});let r=e.fetch??globalThis.fetch,i;try{i=await ie(r,`${e.url}/`,{method:`GET`,headers:n},e.retry??!0)}catch(e){return pe(e,0,``)}let a;try{a=await i.text()}catch(e){return pe(e,i.status,i.statusText)}if(i.ok)try{return{success:!0,error:null,data:JSON.parse(a),count:null,status:i.status,statusText:i.statusText}}catch{}return{success:!1,error:fe(a,i.statusText),data:null,count:null,status:i.status,statusText:i.statusText}}rpc(e,t={},{head:n=!1,get:r=!1,count:i}={}){let a,o=new URL(`${this.url}/rpc/${e}`),s,c=e=>typeof e==`object`&&!!e&&(!Array.isArray(e)||e.some(c)),l=n&&Object.values(t).some(c);l?(a=`POST`,s=t):n||r?(a=n?`HEAD`:`GET`,Object.entries(t).filter(([e,t])=>t!==void 0).map(([e,t])=>[e,Array.isArray(t)?`{${t.join(`,`)}}`:`${t}`]).forEach(([e,t])=>{o.searchParams.append(e,t)})):(a=`POST`,s=t);let u=new Headers(this.headers),d=[];return i&&d.push(`count=${i}`),l&&d.push(`return=minimal`),ce(u,d),new v({method:a,url:o,headers:u,schema:this.schemaName,body:s,fetch:this.fetch??fetch,urlLengthLimit:this.urlLengthLimit,retry:this.retry})}},ge=class{constructor(){}static detectEnvironment(){if(typeof WebSocket<`u`)return{type:`native`,wsConstructor:WebSocket};let e=globalThis;if(typeof globalThis<`u`&&e.WebSocket!==void 0)return{type:`native`,wsConstructor:e.WebSocket};let t=typeof global<`u`?global:void 0;if(t&&t.WebSocket!==void 0)return{type:`native`,wsConstructor:t.WebSocket};if(typeof globalThis<`u`&&e.WebSocketPair!==void 0&&globalThis.WebSocket===void 0)return{type:`cloudflare`,error:`Cloudflare Workers detected. WebSocket clients are not supported in Cloudflare Workers.`,workaround:`Use Cloudflare Workers WebSocket API for server-side WebSocket handling, or deploy to a different runtime.`};if(typeof globalThis<`u`&&e.EdgeRuntime||typeof navigator<`u`&&navigator.userAgent?.includes(`Vercel-Edge`))return{type:`unsupported`,error:`Edge runtime detected (Vercel Edge/Netlify Edge). WebSockets are not supported in edge functions.`,workaround:`Use serverless functions or a different deployment target for WebSocket functionality.`};let n=globalThis.process;if(n){let e=n.versions;if(e&&e.node)return{type:`unsupported`,error:`Node.js detected but native WebSocket not found.`,workaround:`Ensure you are running Node.js 22+ or provide a WebSocket implementation via the transport option.`}}return{type:`unsupported`,error:`Unknown JavaScript runtime without WebSocket support.`,workaround:`Ensure you're running in a supported environment (browser, Node.js, Deno) or provide a custom WebSocket implementation.`}}static getWebSocketConstructor(){let e=this.detectEnvironment();if(e.wsConstructor)return e.wsConstructor;let t=e.error||`WebSocket not supported in this environment.`;throw e.workaround&&(t+=`\n\nSuggested solution: ${e.workaround}`),Error(t)}static isWebSocketSupported(){try{return this.detectEnvironment().type===`native`}catch{return!1}}};let _e=`1.0.0`,y={closed:`closed`,errored:`errored`,joined:`joined`,joining:`joining`,leaving:`leaving`},ve={close:`phx_close`,error:`phx_error`,join:`phx_join`,reply:`phx_reply`,leave:`phx_leave`,access_token:`access_token`},ye={connecting:`connecting`,open:`open`,closing:`closing`,closed:`closed`};var be=class e{constructor(t){this.HEADER_LENGTH=1,this.USER_BROADCAST_PUSH_META_LENGTH=6,this.KINDS={userBroadcastPush:3,userBroadcast:4},this.BINARY_ENCODING=0,this.JSON_ENCODING=1,this.BROADCAST_EVENT=`broadcast`,this.allowedMetadataKeys=e.DEFAULT_METADATA_KEYS,this.allowedMetadataKeys=t??e.DEFAULT_METADATA_KEYS}encode(e,t){if(e.event===this.BROADCAST_EVENT&&!(e.payload instanceof ArrayBuffer)&&typeof e.payload.event==`string`)return t(this._binaryEncodeUserBroadcastPush(e));let n=[e.join_ref,e.ref,e.topic,e.event,e.payload];return t(JSON.stringify(n))}_binaryEncodeUserBroadcastPush(e){return this._isArrayBuffer(e.payload?.payload)?this._encodeBinaryUserBroadcastPush(e):this._encodeJsonUserBroadcastPush(e)}_encodeBinaryUserBroadcastPush(e){let t=e.payload?.payload??new ArrayBuffer(0);return this._encodeUserBroadcastPush(e,this.BINARY_ENCODING,t)}_encodeJsonUserBroadcastPush(e){let t=e.payload?.payload??{},n=new TextEncoder().encode(JSON.stringify(t)).buffer;return this._encodeUserBroadcastPush(e,this.JSON_ENCODING,n)}_encodeUserBroadcastPush(e,t,n){let r=new TextEncoder,i=r.encode(e.topic),a=r.encode(e.ref??``),o=r.encode(e.join_ref??``),s=r.encode(e.payload.event),c=this.allowedMetadataKeys?this._pick(e.payload,this.allowedMetadataKeys):{},l=r.encode(Object.keys(c).length===0?``:JSON.stringify(c));if(o.length>255)throw Error(`joinRef length ${o.length} exceeds maximum of 255`);if(a.length>255)throw Error(`ref length ${a.length} exceeds maximum of 255`);if(i.length>255)throw Error(`topic length ${i.length} exceeds maximum of 255`);if(s.length>255)throw Error(`userEvent length ${s.length} exceeds maximum of 255`);if(l.length>255)throw Error(`metadata length ${l.length} exceeds maximum of 255`);let u=this.USER_BROADCAST_PUSH_META_LENGTH+o.length+a.length+i.length+s.length+l.length,d=new ArrayBuffer(this.HEADER_LENGTH+u),f=new DataView(d),p=new Uint8Array(d),m=0;f.setUint8(m++,this.KINDS.userBroadcastPush),f.setUint8(m++,o.length),f.setUint8(m++,a.length),f.setUint8(m++,i.length),f.setUint8(m++,s.length),f.setUint8(m++,l.length),f.setUint8(m++,t),p.set(o,m),m+=o.length,p.set(a,m),m+=a.length,p.set(i,m),m+=i.length,p.set(s,m),m+=s.length,p.set(l,m),m+=l.length;var h=new Uint8Array(d.byteLength+n.byteLength);return h.set(new Uint8Array(d),0),h.set(new Uint8Array(n),d.byteLength),h.buffer}decode(e,t){if(this._isArrayBuffer(e))return t(this._binaryDecode(e));if(typeof e==`string`){let[n,r,i,a,o]=JSON.parse(e);return t({join_ref:n,ref:r,topic:i,event:a,payload:o})}return t({})}_binaryDecode(e){let t=new DataView(e),n=t.getUint8(0),r=new TextDecoder;switch(n){case this.KINDS.userBroadcast:return this._decodeUserBroadcast(e,t,r)}}_decodeUserBroadcast(e,t,n){let r=t.getUint8(1),i=t.getUint8(2),a=t.getUint8(3),o=t.getUint8(4),s=this.HEADER_LENGTH+4,c=n.decode(e.slice(s,s+r));s+=r;let l=n.decode(e.slice(s,s+i));s+=i;let u=n.decode(e.slice(s,s+a));s+=a;let d=e.slice(s,e.byteLength),f=o===this.JSON_ENCODING?JSON.parse(n.decode(d)):d,p={type:this.BROADCAST_EVENT,event:l,payload:f};return a>0&&(p.meta=JSON.parse(u)),{join_ref:null,ref:null,topic:c,event:this.BROADCAST_EVENT,payload:p}}_isArrayBuffer(e){return e instanceof ArrayBuffer||e?.constructor?.name===`ArrayBuffer`}_pick(e,t){return!e||typeof e!=`object`?{}:Object.fromEntries(Object.entries(e).filter(([e])=>t.includes(e)))}};be.DEFAULT_METADATA_KEYS=[`persist`];var xe=be,b;(function(e){e.abstime=`abstime`,e.bool=`bool`,e.date=`date`,e.daterange=`daterange`,e.float4=`float4`,e.float8=`float8`,e.int2=`int2`,e.int4=`int4`,e.int4range=`int4range`,e.int8=`int8`,e.int8range=`int8range`,e.json=`json`,e.jsonb=`jsonb`,e.money=`money`,e.numeric=`numeric`,e.oid=`oid`,e.reltime=`reltime`,e.text=`text`,e.time=`time`,e.timestamp=`timestamp`,e.timestamptz=`timestamptz`,e.timetz=`timetz`,e.tsrange=`tsrange`,e.tstzrange=`tstzrange`})(b||={});let Se=(e,t,n={})=>{let r=n.skipTypes??[];return t?Object.keys(t).reduce((n,i)=>(n[i]=Ce(i,e,t,r),n),{}):{}},Ce=(e,t,n,r)=>{let i=t.find(t=>t.name===e)?.type,a=n[e];return i&&!r.includes(i)?we(i,a):Te(a)},we=(e,t)=>{if(e.charAt(0)===`_`)return ke(t,e.slice(1,e.length));switch(e){case b.bool:return Ee(t);case b.float4:case b.float8:case b.int2:case b.int4:case b.int8:case b.numeric:case b.oid:return De(t);case b.json:case b.jsonb:return Oe(t);case b.timestamp:return Ae(t);case b.abstime:case b.date:case b.daterange:case b.int4range:case b.int8range:case b.money:case b.reltime:case b.text:case b.time:case b.timestamptz:case b.timetz:case b.tsrange:case b.tstzrange:return Te(t);default:return Te(t)}},Te=e=>e,Ee=e=>{switch(e){case`t`:return!0;case`f`:return!1;default:return e}},De=e=>{if(typeof e==`string`){let t=parseFloat(e);if(!Number.isNaN(t))return t}return e},Oe=e=>{if(typeof e==`string`)try{return JSON.parse(e)}catch{return e}return e},ke=(e,t)=>{if(typeof e!=`string`)return e;let n=e.length-1,r=e[n];if(e[0]===`{`&&r===`}`){let r,i=e.slice(1,n);try{r=JSON.parse(`[`+i+`]`)}catch{r=i?i.split(`,`):[]}return r.map(e=>we(t,e))}return e},Ae=e=>typeof e==`string`?e.replace(` `,`T`):e,je=e=>{let t=new URL(e);return t.protocol=t.protocol.replace(/^ws/i,`http`),t.pathname=t.pathname.replace(/\/+$/,``).replace(/\/socket\/websocket$/i,``).replace(/\/socket$/i,``).replace(/\/websocket$/i,``),t.pathname===``||t.pathname===`/`?t.pathname=`/api/broadcast`:t.pathname+=`/api/broadcast`,t.href};var Me=e=>typeof e==`function`?e:function(){return e},Ne=typeof self<`u`?self:null,Pe=typeof window<`u`?window:null,x=Ne||Pe||globalThis,Fe=`2.0.0`,Ie=1e4,Le=1e3,Re=100,S={connecting:0,open:1,closing:2,closed:3},C={closed:`closed`,errored:`errored`,joined:`joined`,joining:`joining`,leaving:`leaving`},w={close:`phx_close`,error:`phx_error`,join:`phx_join`,reply:`phx_reply`,leave:`phx_leave`},ze={longpoll:`longpoll`,websocket:`websocket`},Be={complete:4},Ve=`base64url.bearer.phx.`,He=class{constructor(e,t,n,r){this.channel=e,this.event=t,this.payload=n||function(){return{}},this.receivedResp=null,this.timeout=r,this.timeoutTimer=null,this.recHooks=[],this.sent=!1,this.ref=void 0}resend(e){this.timeout=e,this.reset(),this.send()}send(){this.hasReceived(`timeout`)||(this.startTimeout(),this.sent=!0,this.channel.socket.push({topic:this.channel.topic,event:this.event,payload:this.payload(),ref:this.ref,join_ref:this.channel.joinRef()}))}receive(e,t){return this.hasReceived(e)&&t(this.receivedResp.response),this.recHooks.push({status:e,callback:t}),this}reset(){this.cancelRefEvent(),this.ref=null,this.refEvent=null,this.receivedResp=null,this.sent=!1}destroy(){this.cancelRefEvent(),this.cancelTimeout()}matchReceive({status:e,response:t,_ref:n}){this.recHooks.filter(t=>t.status===e).forEach(e=>e.callback(t))}cancelRefEvent(){this.refEvent&&this.channel.off(this.refEvent)}cancelTimeout(){clearTimeout(this.timeoutTimer),this.timeoutTimer=null}startTimeout(){this.timeoutTimer&&this.cancelTimeout(),this.ref=this.channel.socket.makeRef(),this.refEvent=this.channel.replyEventName(this.ref),this.channel.on(this.refEvent,e=>{this.cancelRefEvent(),this.cancelTimeout(),this.receivedResp=e,this.matchReceive(e)}),this.timeoutTimer=setTimeout(()=>{this.trigger(`timeout`,{})},this.timeout)}hasReceived(e){return this.receivedResp&&this.receivedResp.status===e}trigger(e,t){this.channel.trigger(this.refEvent,{status:e,response:t})}},Ue=class{constructor(e,t){this.callback=e,this.timerCalc=t,this.timer=void 0,this.tries=0}reset(){this.tries=0,clearTimeout(this.timer)}scheduleTimeout(){clearTimeout(this.timer),this.timer=setTimeout(()=>{this.tries+=1,this.callback()},this.timerCalc(this.tries+1))}},We=class{constructor(e,t,n){this.state=C.closed,this.topic=e,this.params=Me(t||{}),this.socket=n,this.bindings=[],this.bindingRef=0,this.timeout=this.socket.timeout,this.joinedOnce=!1,this.joinPush=new He(this,w.join,this.params,this.timeout),this.pushBuffer=[],this.stateChangeRefs=[],this.rejoinTimer=new Ue(()=>{this.socket.isConnected()&&this.rejoin()},this.socket.rejoinAfterMs),this.stateChangeRefs.push(this.socket.onError(()=>this.rejoinTimer.reset())),this.stateChangeRefs.push(this.socket.onOpen(()=>{this.rejoinTimer.reset(),this.isErrored()&&this.rejoin()})),this.joinPush.receive(`ok`,()=>{this.state=C.joined,this.rejoinTimer.reset(),this.pushBuffer.forEach(e=>e.send()),this.pushBuffer=[]}),this.joinPush.receive(`error`,e=>{this.state=C.errored,this.socket.hasLogger()&&this.socket.log(`channel`,`error ${this.topic}`,e),this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.onClose(()=>{this.rejoinTimer.reset(),this.socket.hasLogger()&&this.socket.log(`channel`,`close ${this.topic}`),this.state=C.closed,this.socket.remove(this)}),this.onError(e=>{this.socket.hasLogger()&&this.socket.log(`channel`,`error ${this.topic}`,e),this.isJoining()&&this.joinPush.reset(),this.state=C.errored,this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.joinPush.receive(`timeout`,()=>{this.socket.hasLogger()&&this.socket.log(`channel`,`timeout ${this.topic}`,this.joinPush.timeout),new He(this,w.leave,Me({}),this.timeout).send(),this.state=C.errored,this.joinPush.reset(),this.socket.isConnected()&&this.rejoinTimer.scheduleTimeout()}),this.on(w.reply,(e,t)=>{this.trigger(this.replyEventName(t),e)})}join(e=this.timeout){if(this.joinedOnce)throw Error(`tried to join multiple times. 'join' can only be called a single time per channel instance`);return this.timeout=e,this.joinedOnce=!0,this.rejoin(),this.joinPush}teardown(){this.pushBuffer.forEach(e=>e.destroy()),this.pushBuffer=[],this.rejoinTimer.reset(),this.joinPush.destroy(),this.state=C.closed,this.bindings=[]}onClose(e){this.on(w.close,e)}onError(e){return this.on(w.error,t=>e(t))}on(e,t){let n=this.bindingRef++;return this.bindings.push({event:e,ref:n,callback:t}),n}off(e,t){this.bindings=this.bindings.filter(n=>!(n.event===e&&(t===void 0||t===n.ref)))}canPush(){return this.socket.isConnected()&&this.isJoined()}push(e,t,n=this.timeout){if(t||={},!this.joinedOnce)throw Error(`tried to push '${e}' to '${this.topic}' before joining. Use channel.join() before pushing events`);let r=new He(this,e,function(){return t},n);return this.canPush()?r.send():(r.startTimeout(),this.pushBuffer.push(r)),r}leave(e=this.timeout){this.rejoinTimer.reset(),this.joinPush.cancelTimeout(),this.state=C.leaving;let t=()=>{this.socket.hasLogger()&&this.socket.log(`channel`,`leave ${this.topic}`),this.trigger(w.close,`leave`)},n=new He(this,w.leave,Me({}),e);return n.receive(`ok`,()=>t()).receive(`timeout`,()=>t()),n.send(),this.canPush()||n.trigger(`ok`,{}),n}onMessage(e,t,n){return t}filterBindings(e,t,n){return!0}isMember(e,t,n,r){return this.topic===e?r&&r!==this.joinRef()?(this.socket.hasLogger()&&this.socket.log(`channel`,`dropping outdated message`,{topic:e,event:t,payload:n,joinRef:r}),!1):!0:!1}joinRef(){return this.joinPush.ref}rejoin(e=this.timeout){this.isLeaving()||(this.socket.leaveOpenTopic(this.topic),this.state=C.joining,this.joinPush.resend(e))}trigger(e,t,n,r){let i=this.onMessage(e,t,n,r);if(t&&!i)throw Error(`channel onMessage callbacks must return the payload, modified or unmodified`);let a=this.bindings.filter(r=>r.event===e&&this.filterBindings(r,t,n));for(let e=0;e<a.length;e++)a[e].callback(i,n,r||this.joinRef())}replyEventName(e){return`chan_reply_${e}`}isClosed(){return this.state===C.closed}isErrored(){return this.state===C.errored}isJoined(){return this.state===C.joined}isJoining(){return this.state===C.joining}isLeaving(){return this.state===C.leaving}},Ge=class{static request(e,t,n,r,i,a,o){if(x.XDomainRequest){let n=new x.XDomainRequest;return this.xdomainRequest(n,e,t,r,i,a,o)}else if(x.XMLHttpRequest){let s=new x.XMLHttpRequest;return this.xhrRequest(s,e,t,n,r,i,a,o)}else if(x.fetch&&x.AbortController)return this.fetchRequest(e,t,n,r,i,a,o);else throw Error(`No suitable XMLHttpRequest implementation found`)}static fetchRequest(e,t,n,r,i,a,o){let s={method:e,headers:n,body:r},c=null;return i&&(c=new AbortController,setTimeout(()=>c.abort(),i),s.signal=c.signal),x.fetch(t,s).then(e=>e.text()).then(e=>this.parseJSON(e)).then(e=>o&&o(e)).catch(e=>{e.name===`AbortError`&&a?a():o&&o(null)}),c}static xdomainRequest(e,t,n,r,i,a,o){return e.timeout=i,e.open(t,n),e.onload=()=>{let t=this.parseJSON(e.responseText);o&&o(t)},a&&(e.ontimeout=a),e.onprogress=()=>{},e.send(r),e}static xhrRequest(e,t,n,r,i,a,o,s){e.open(t,n,!0),e.timeout=a;for(let[t,n]of Object.entries(r))e.setRequestHeader(t,n);return e.onerror=()=>s&&s(null),e.onreadystatechange=()=>{e.readyState===Be.complete&&s&&s(this.parseJSON(e.responseText))},o&&(e.ontimeout=o),e.send(i),e}static parseJSON(e){if(!e||e===``)return null;try{return JSON.parse(e)}catch{return console&&console.log(`failed to parse JSON response`,e),null}}static serialize(e,t){let n=[];for(var r in e){if(!Object.prototype.hasOwnProperty.call(e,r))continue;let i=t?`${t}[${r}]`:r,a=e[r];typeof a==`object`?n.push(this.serialize(a,i)):n.push(encodeURIComponent(i)+`=`+encodeURIComponent(a))}return n.join(`&`)}static appendParams(e,t){return Object.keys(t).length===0?e:`${e}${e.match(/\?/)?`&`:`?`}${this.serialize(t)}`}},Ke=e=>{let t=``,n=new Uint8Array(e),r=n.byteLength;for(let e=0;e<r;e++)t+=String.fromCharCode(n[e]);return btoa(t)},T=class{constructor(e,t){t&&t.length===2&&t[1].startsWith(Ve)&&(this.authToken=atob(t[1].slice(Ve.length))),this.endPoint=null,this.token=null,this.skipHeartbeat=!0,this.reqs=new Set,this.awaitingBatchAck=!1,this.currentBatch=null,this.currentBatchTimer=null,this.batchBuffer=[],this.onopen=function(){},this.onerror=function(){},this.onmessage=function(){},this.onclose=function(){},this.pollEndpoint=this.normalizeEndpoint(e),this.readyState=S.connecting,setTimeout(()=>this.poll(),0)}normalizeEndpoint(e){return e.replace(`ws://`,`http://`).replace(`wss://`,`https://`).replace(RegExp(`(.*)/`+ze.websocket),`$1/`+ze.longpoll)}endpointURL(){return Ge.appendParams(this.pollEndpoint,{token:this.token})}closeAndRetry(e,t,n){this.close(e,t,n),this.readyState=S.connecting}ontimeout(){this.onerror(`timeout`),this.closeAndRetry(1005,`timeout`,!1)}isActive(){return this.readyState===S.open||this.readyState===S.connecting}poll(){let e={Accept:`application/json`};this.authToken&&(e[`X-Phoenix-AuthToken`]=this.authToken),this.ajax(`GET`,e,null,()=>this.ontimeout(),e=>{if(e){var{status:t,token:n,messages:r}=e;if(t===410&&this.token!==null){this.onerror(410),this.closeAndRetry(3410,`session_gone`,!1);return}this.token=n}else t=0;switch(t){case 200:r.forEach(e=>{setTimeout(()=>this.onmessage({data:e}),0)}),this.poll();break;case 204:this.poll();break;case 410:this.readyState=S.open,this.onopen({}),this.poll();break;case 403:this.onerror(403),this.close(1008,`forbidden`,!1);break;case 0:case 500:this.onerror(500),this.closeAndRetry(1011,`internal server error`,500);break;default:throw Error(`unhandled poll status ${t}`)}})}send(e){typeof e!=`string`&&(e=Ke(e)),this.currentBatch?this.currentBatch.push(e):this.awaitingBatchAck?this.batchBuffer.push(e):(this.currentBatch=[e],this.currentBatchTimer=setTimeout(()=>{this.batchSend(this.currentBatch),this.currentBatch=null},0))}batchSend(e,t=0){this.awaitingBatchAck=!0;let n=t+Re,r=e.slice(t,n);this.ajax(`POST`,{"Content-Type":`application/x-ndjson`},r.join(`
@@ -1203,15 +1325,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   "Standing Dumbbell Bicep Curl",
   "Chin-ups",
   "Overhead Band Tricep Extensions",
-  "Dumbbell Goblet Squat",
-  "Situp Crunch",
-  "Supported Leg Tucks",
-  "Dumbbell Tripod Row",
-  "Seated Dumbbell Single Arm Overhead Tricep Extension",
-  "Low to High Band Chest Fly",
-  "Laying Knee Raises",
-  "Dual Dumbbell Seated Overhead Tricep Extension",
-  "Rear Delt Dumbbell Flys",
 ];
 const seed = `0 0 4 6-8 7-7-6-7< 80 60,65,70,75,80
 0 1 3 6-8 7-7-7 65 50,55,60,62.5,65
@@ -1260,25 +1373,7 @@ const seed = `0 0 4 6-8 7-7-6-7< 80 60,65,70,75,80
 5 30 -3 6-12 9-9-9* 0 0 strict form
 5 9 -3 12-18 15-15-15< 0 0 mid
 5 31 -3 12-18 12-12-12< 60 45,50,55,60
-5 19 -3 12-15 14-14-14* 55 45,50,55
-7 32 4 12-15 14(15*-14-15) 70 60,65,70
-7 33 4 25-50 40* 0 0
-7 8 3 10-12 12 70 55,60,65,70
-7 25 4 6-8 7* 75 65,70,72.5,75
-7 10 4 12-15 14< 85 70,75,80,85
-7 1 3 12-15 14(14*-13) 40 35,40 30°
-7 34 3 12-30 33<* 0 0
-7 35 3 8-10 10< 75 65,70,72.5,75
-7 6 3 12-18 18* 55 45,50,55
-7 18 3 8-10 10-10-10<? 65 50,55,60,62.5,65
-7 36 3 10-15 15-15-15<? 25 15,17.5,20,22.5,25
-7 13 3 20-25 24-24-24* 60 50,55,57.5,60
-7 37 3 12-18 15-15*-14 55 45,50,55
-7 24 3 8-10 10-10-10< 55 50,52.5,55
-7 3 3 6-8 8-8*-7 50 35,40,42.5,45,50
-7 38 3 12-18 18-18-18<< 0 0
-7 39 3 9-12 9-9-10 27.5 25,27.5
-7 40 3 10-12 12-12-12< 30 20,22.5,25,27.5,30`
+5 19 -3 12-15 14-14-14* 55 45,50,55`
   .split("\n")
   .map((line, id) => {
     const [day, n, s, range, reps, weight, ladder, ...note] = line.split(" ");
@@ -1340,15 +1435,13 @@ const exercises = () => [
   ...Object.entries(state)
     .filter(([k, v]) => k.startsWith("ex:") && v.id >= seed.length)
     .map(([, v]) => v),
-];
+].filter(e => e.day !== 7);
 const fields = ["lift", "miles", "ball", "other", "neat"];
 const additionKey = (i, dt) => "added:" + key(dt) + ":" + i;
 const dailyWorkout = (i, dt) =>
   state["day:" + key(dt)]?.["done" + i] || state[additionKey(i, dt)]?.workout || assigned(i, dt.getDay());
 const list = (d, dt = date) =>
-  d === 7
-    ? exercises().filter((e) => e.day === 7)
-    : lifts(dailyWorkout(0, dt)?.id);
+  lifts(dailyWorkout(0, dt)?.id);
 const title = (dt) => dailyWorkout(0, dt)?.label || "No workout assigned";
 function historic(dt) {
   const ids = new Set(list(dt.getDay(), dt).map((e) => e.id));
@@ -1457,15 +1550,14 @@ function go(i) {
   scrollTo(0, 0);
 }
 function render() {
-  const pages = { 0: "Workouts", 3: "Energy", 4: "Bank", 5: "Workout Builder" };
+  const pages = { 0: "Workouts", 3: "Energy", 5: "Workout Builder" };
   const pageIcons = {
     0: "dumbbell",
     3: "flame",
-    4: "library-big",
     5: "settings-2",
   };
   $("header .wrap").dataset.page = pages[tab];
-  $("nav").innerHTML = [0, 3, 5, 4]
+  $("nav").innerHTML = [0, 3, 5]
     .map(
       (i) =>
         `<button ${+i === tab ? 'aria-current="page" class="active"' : ""} onclick="go(${i})">${icon(pageIcons[i])}${pages[i]}</button>`,
@@ -1487,10 +1579,6 @@ function render() {
   let calendar = `<div class="flex heading"><h1>${overview ? span : date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</h1>${tab===3?`<button onclick="date=new Date();selectDay(0)">Today</button><button aria-label="Previous week" onclick="move(-7)">${icon("chevron-left")}</button><button aria-label="Next week" onclick="move(7)">${icon("chevron-right")}</button>`:""}</div>
 <div class="week energyWeek"><button aria-pressed="${overview}" class="${overview ? "chosen" : ""}" onclick="selectWeek()"><small>Week</small>${icon("calendar-days")}</button>${week.map((dt, i) => `<button aria-pressed="${!overview && i === d}" class="${!overview && i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
   if (tab === 5) return buildView();
-  if (tab === 4) {
-    main.innerHTML = `<h1>Exercise Bank</h1><p>${list(7).length} retired exercises · Choose one to edit or restore it.</p><input type=search placeholder="Search exercises" oninput="document.querySelectorAll('.exercise').forEach(r=>r.hidden=!r.innerText.toLowerCase().includes(this.value.toLowerCase()))"><section>${list(7).map(row).join("")}</section>`;
-    return;
-  }
   if (tab === 3) {
     main.innerHTML = budget();
     updateEstimates();
@@ -1590,10 +1678,10 @@ function workoutPanel(i,w,a,done,value,es,count,expanded) {
   </div>`;
 }
 function row(e) {
-  let l = e.day === 7 ? null : logged(e),
+  let l = logged(e),
     r = l?.reps || e.reps,
     w = l?.weight ?? e.weight;
-  return `<div class="exercise ${e.optional ? "optional" : ""}"><button class="tick ${l ? "done" : ""}" aria-label="${l ? "Undo" : "Log"} ${esc(e.name)}" onclick="${e.day === 7 ? "edit" : l ? "undo" : "quick"}(${e.id})">${icon(e.day === 7 ? "plus" : "check")}</button><button class=item onclick="edit(${e.id})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
+  return `<div class="exercise ${e.optional ? "optional" : ""}"><button class="tick ${l ? "done" : ""}" aria-label="${l ? "Undo" : "Log"} ${esc(e.name)}" onclick="${l ? "undo" : "quick"}(${e.id})">${icon("check")}</button><button class=item onclick="edit(${e.id})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
 }
 const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
@@ -1687,7 +1775,7 @@ function ringPaint(segments) {
     sum += angle;
     return `var(--c${i}) ${start}deg ${sum}deg`;
   });
-  return `conic-gradient(${stops.join(",")},#383749 ${sum}deg 360deg)`;
+  return `conic-gradient(${stops.join(",")},var(--track) ${sum}deg 360deg)`;
 }
 
 let ringMotion;
@@ -1795,7 +1883,7 @@ function buildView() {
   const num = (k, label) => number(k, label, w[k] ?? 0);
   const saved = workouts();
   const catalog = exercises()
-    .filter((e) => !e.workout || e.day === 7)
+    .filter((e) => !e.workout)
     .sort((a, b) => a.name.localeCompare(b.name));
   main.innerHTML = `<h1>Workout Builder</h1>
  <div class="builder"><div><section class=pad>
@@ -1833,7 +1921,7 @@ function buildView() {
  <div id=estimate class="flex balance" aria-live=polite></div>
  ${
    type === 0
-     ? `<label>Add an exercise<select id=picker><option value="">Choose from your spreadsheet…</option>${catalog.map((e) => `<option value="${e.id}">${esc(e.name)} · ${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb${e.day === 7 ? " · Bank" : ""}</option>`).join("")}</select></label>
+     ? `<label>Add an exercise<select id=picker><option value="">Choose from your spreadsheet…</option>${catalog.map((e) => `<option value="${e.id}">${esc(e.name)} · ${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb</option>`).join("")}</select></label>
  <div id=movements></div><button type=button onclick="dirty=true;addMovement()">${icon("plus")} Custom exercise</button>`
      : ""
  }
@@ -2026,7 +2114,7 @@ function groupedWorkouts(saved) {
   }).join("");
 }
 
-function videoEmbed(value) {
+function youtubeVideo(value) {
   try {
     const u = new URL(value);
     if (!/^https?:$/.test(u.protocol)) return "";
@@ -2042,8 +2130,22 @@ function videoEmbed(value) {
     const time = u.searchParams.get("t") || u.searchParams.get("start") || u.hash.slice(3);
     const match = /^(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?$/.exec(time);
     const seconds = match ? (+match[1]||0)*3600+(+match[2]||0)*60+(+match[3]||0) : 0;
-    return `<div class=formClip><iframe loading="lazy" title="Exercise form video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen src="https://www.youtube-nocookie.com/embed/${id}${seconds ? "?start="+seconds : ""}"></iframe><a target="_blank" rel="noopener" href="${esc(u.href)}">Open on YouTube ↗</a></div>`;
+    return {id, seconds, href: "https://www.youtube.com/watch?v="+id+(seconds ? "&t="+seconds+"s" : "")};
   } catch { return ""; }
+}
+function videoEmbed(value) {
+  const clip = youtubeVideo(value);
+  if (!clip) return "";
+  const {id, seconds, href} = clip;
+  return `<div class=formClip>
+    <a class=watchClip target="_blank" rel="noopener" href="${esc(href)}">
+      <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" onerror="this.hidden=true">
+      <span>${icon("circle-play")} Watch on YouTube ↗</span>
+    </a>
+    <details ontoggle="if(this.open)this.querySelector('iframe').src=this.dataset.src;else this.querySelector('iframe').removeAttribute('src')" data-src="https://www.youtube-nocookie.com/embed/${id}${seconds ? "?start="+seconds : ""}">
+      <summary>Play in FiTrack</summary>
+      <iframe title="Exercise form video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    </details></div>`;
 }
 function weightList(raw) {
   return [...new Set(String(raw||"").split(",").map(s=>s.trim())
@@ -2215,8 +2317,7 @@ function edit(id) {
     reps: "",
     ladder: "",
   };
-  let bank = e.day === 7,
-    l = logged(e),
+  let l = logged(e),
     video = /^https?:\/\//i.test(e.video)
       ? e.video
       : "https://www.youtube.com/results?search_query=" +
@@ -2227,22 +2328,22 @@ function edit(id) {
     .reverse();
   popup(
     e.name || "New exercise",
-    `${id !== undefined ? `<p>${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb · ${esc(e.reps)} ${esc(e.note)}</p><a target=_blank rel=noopener href="${esc(video)}">${icon("circle-play")} ${e.video ? "Watch form video" : "Find form video"}</a>` : ""}
-${!bank && id !== undefined ? `<div class=pair>${number("actual", "Weight · lb", l?.weight ?? parseFloat(e.weight))}${field("done", e.range.endsWith("s") ? "Seconds by set" : "Reps by set", l?.reps ?? e.reps.match(/\d+/g)?.join("-"), "text", 'placeholder="8-8-7"')}</div><button class=primary value=log>${l ? "Update" : "Log"} workout · ${key(date)}</button>` : ""}
-<div class=clipSlot>${videoEmbed(e.video)}</div><details class=progressForm ${bank || id === undefined ? "open" : ""}><summary>Exercise & progression</summary>
+    `${id !== undefined ? `<p>${e.sets} × ${esc(e.range)} · ${esc(e.weight)} lb · ${esc(e.reps)} ${esc(e.note)}</p><a target=_blank rel=noopener href="${esc(youtubeVideo(video)?.href || video)}">${icon("circle-play")} ${e.video ? "Watch form video" : "Find form video"}</a>` : ""}
+${id !== undefined ? `<div class=pair>${number("actual", "Weight · lb", l?.weight ?? parseFloat(e.weight))}${field("done", e.range.endsWith("s") ? "Seconds by set" : "Reps by set", l?.reps ?? e.reps.match(/\d+/g)?.join("-"), "text", 'placeholder="8-8-7"')}</div><button class=primary value=log>${l ? "Update" : "Log"} workout · ${key(date)}</button>` : ""}
+<div class=clipSlot>${videoEmbed(e.video)}</div><details class=progressForm ${id === undefined ? "open" : ""}><summary>Exercise & progression</summary>
 ${field("name", "Exercise", e.name, "text", "required")}
 <div class=pair>${field("sets", "Sets", e.sets, "number", "max=50")}${field("range", "Range", e.range, "text", "required")}${currentField(e)}${field("reps", "Reps / seconds", e.reps, "text", "required")}</div>
 <p>* Try next time · &lt; Hold one week · ? Consider replacing · 0 lb = bodyweight</p>
 ${weightGuide(e)}${field("note", "Form notes", e.note)}${field("video", "Form video URL", e.video, "url", 'pattern="https?://.+"')}
 <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
-<label>Weightlifting workout<select name=workout><option value="0">Exercise Bank</option>${workouts()
+<label>Weightlifting workout<select name=workout required>${workouts()
       .filter((w) => w.type === 0)
       .map(
         (w) =>
-          `<option value="${w.id}" ${w.id === (bank ? null : e.workout || dailyWorkout(0, date)?.id) ? "selected" : ""}>${esc(w.label)}</option>`,
+          `<option value="${w.id}" ${w.id === (e.workout || dailyWorkout(0, date)?.id) ? "selected" : ""}>${esc(w.label)}</option>`,
       )
       .join("")}</select></label>
-<button value=plan>Save exercise</button> ${bank ? "" : "<button value=retire>Retire</button>"}</details>
+<button value=plan>Save exercise</button></details>
 ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":")[1]} · ${esc(v.weight)} lb · ${esc(v.reps)}</p>`).join("") : ""}`,
     (v, action) => {
       let { done, actual, ...plan } = v;
@@ -2257,8 +2358,8 @@ ${history.length ? "<h4>History</h4>" + history.map(([k, v]) => `<p>${k.split(":
         id: e.id,
         sets: +v.sets,
         optional: !!v.optional,
-        day: action === "retire" || !+v.workout ? 7 : -1,
-        workout: action === "retire" ? null : +v.workout,
+        day: -1,
+        workout: +v.workout,
         order: e.order ?? 999,
       };
       let changes = { ["ex:" + e.id]: next };
@@ -2294,7 +2395,9 @@ function save(changes, redraw = true) {
   sync();
 }
 function statusLabel(s) {
-  $("#sync").innerHTML = icon("cloud") + " " + s;
+  $("#authAction").textContent = user ? "Sign Out" : "Sign In";
+  $("#sync").hidden = !user;
+  $("#sync").innerHTML = user ? icon("cloud") + " " + s : "";
 }
 async function sync() {
   if (!user) {
@@ -2347,25 +2450,25 @@ async function sync() {
     busy = false;
   }
 }
+function confirmSignOut() {
+  popup("Sign out of FiTrack?", `<p>${esc(user.email)}</p><button class=primary>Sign Out</button> <button type=button onclick="modal.close()">Cancel</button>`, async () => {
+    if (busy || Object.keys(pending).length) throw Error("Sync before signing out.");
+    const { error } = await client.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    localStorage.removeItem("fitrack-v2-" + user.id);
+    location.reload();
+  });
+}
 function account() {
   if (user) {
     popup(
       "Cloud sync",
-      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button> <button value=out>Sign out</button>
-<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL2NwYW1idmdybHdkam9iZ2d4am13LnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXgnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBkZWRpY2F0ZWQgRmlUcmFjayBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIFNldCBpdHMgQXV0aCBTaXRlIFVSTCB0byBodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8gYmVmb3JlIHNpZ25pbmcgdXAuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMsIHNlbGVjdCBkYXlzIHVuZGVyIFJlcGVhdCB3ZWVrbHkgYW5kIHNhdmUuIFVzZSBFZGl0IHRvIGNoYW5nZSB0aGUgZGF5cy4gRWFjaCB3ZWVrZGF5IGNhbiBoYXZlIG9uZSB3b3Jrb3V0IHBlciBjYXRlZ29yeS4gU2VsZWN0IGEgZGF5IGluIFdvcmtvdXRzIGFuZCBjbGljayBBc3NpZ24gd2Vla2x5IHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMsIHBhc3RlIGEgZm9ybSBsaW5rIG9yIHJldGlyZSB0aGUgZXhlcmNpc2UuIFJlc3RvcmUgYnkgc2VsZWN0aW5nIGEgc2F2ZWQgbGlmdGluZyB3b3Jrb3V0IGluIHRoZSBiYW5rIGFuZCBzYXZpbmcuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkNob29zZSB0aGUgYWN0aXZlIHBoYXNlIG9uIFdvcmtvdXRzLiBJbiBFbmVyZ3ksIGVkaXQgd2Vla2x5IGVzdGltYXRlcyBhbmQgZ2xvYmFsIGFjdGl2aXR5IHNldHRpbmdzLiBXYWxraW5nIGRlZmF1bHRzIHRvIDc1IGNhbCBwZXIgQXBwbGUgV2F0Y2ggbWlsZSwgYmFza2V0YmFsbCB0byA1IGNhbCBwZXIgbWludXRlIGFuZCBORUFUIHRvIDMwMCBjYWwgcGVyIGRheS4gUmF0ZSBjaGFuZ2VzIHJlY2FsY3VsYXRlIHJlY29yZGVkIHdhbGtzIGFuZCBiYXNrZXRiYWxsIHNlc3Npb25zLiBDb21wbGV0ZWQgTkVBVCBhbmQgbWFudWFsIEFjdGl2ZSBlc3RpbWF0ZXMgc3RheSBmaXhlZC4KCiMjIGlQaG9uZSB3aWRnZXQKCjEuIFNpZ24gaW4gYW5kIHRhcCBTeW5jZWQg4oaSIEdlbmVyYXRlIGtleS4gQ29weSBpdCBwcml2YXRlbHkuIFJlcGxhY2VtZW50IGludmFsaWRhdGVzIHRoZSBwcmV2aW91cyBrZXkuCjIuIERvd25sb2FkIFtGaVRyYWNrLmpzXSguL0ZpVHJhY2suanMpIGFuZCBvcGVuIGl0IGluIFNjcmlwdGFibGUsIG9yIHBhc3RlIGl0cyBjb250ZW50cyBpbnRvIGEgbmV3IHNjcmlwdCBuYW1lZCBGaVRyYWNrLiBSdW4gb25jZSBhbmQgcGFzdGUgdGhlIGtleS4gU2NyaXB0YWJsZSBzdG9yZXMgaXQgaW4gS2V5Y2hhaW4uCjMuIEFkZCBhIG1lZGl1bSBTY3JpcHRhYmxlIEhvbWUgU2NyZWVuIHdpZGdldC4gRWRpdCBXaWRnZXQg4oaSIFNjcmlwdCDihpIgRmlUcmFjay4gVGFwIHRvIG9wZW4gdGhlIGFwcC4gaU9TIGNvbnRyb2xzIHJlZnJlc2ggdGltaW5nLgoKIyMgQXBwbGUgV2F0Y2gKCkNyZWF0ZSBhIHNob3J0Y3V0IG5hbWVkIEZpVHJhY2sgaW4gU2hvcnRjdXRzIG9uIGlQaG9uZS4gSW4gRGV0YWlscyBlbmFibGUgU2hvdyBvbiBBcHBsZSBXYXRjaC4gVXNlIHRoZSBzYW1lIGRldmljZSBrZXkgYXMgdGhlIHdpZGdldC4gS2VlcCB0aGlzIHNob3J0Y3V0IHByaXZhdGUuCgoxLiBGb3JtYXQgQ3VycmVudCBEYXRlIHdpdGggY3VzdG9tIGZvcm1hdCBgeXl5eS1NTS1kZGAuCjIuIEFkZCBHZXQgQ29udGVudHMgb2YgVVJMIGZvciBgaHR0cHM6Ly9jcGFtYnZncmx3ZGpvYmdneGptdy5zdXBhYmFzZS5jby9yZXN0L3YxL3JwYy9maXRyYWNrX3N1bW1hcnlgIHdpdGggbWV0aG9kIFBPU1QuCjMuIFNldCBoZWFkZXIgYGFwaWtleWAgdG8gYHNiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXhgLgo0LiBDaG9vc2UgSlNPTiByZXF1ZXN0IGJvZHkuIEFkZCB0ZXh0IGZpZWxkIGB0b2tlbmAgd2l0aCB0aGUgcHJpdmF0ZSBkZXZpY2Uga2V5IGFuZCB0ZXh0IGZpZWxkIGBkYXlgIHdpdGggdGhlIEZvcm1hdHRlZCBEYXRlIHZhcmlhYmxlLgo1LiBBZGQgU2hvdyBSZXN1bHQgd2l0aCBDb250ZW50cyBvZiBVUkwuIFJ1biBvbiBpUGhvbmUgb25jZSB0byBhbGxvdyBhY2Nlc3MsIHRoZW4gbGF1bmNoIGZyb20gV2F0Y2ggU2hvcnRjdXRzLgoKRGV2aWNlIGFjY2VzcyBpcyByZWFkLW9ubHkuIE9wZW4gdGhlIHdlYiBhcHAgYW5kIHN5bmMgaWYgdGhlIHN1bW1hcnkgaXMgbWlzc2luZy4gRWFjaCBzYXZlIHByZXBhcmVzIHN1bW1hcmllcyBmcm9tIHNldmVuIGRheXMgYWdvIHRocm91Z2ggZm91cnRlZW4gZGF5cyBhaGVhZC4gVXNlIFJldm9rZSB0byBkaXNhYmxlIGJvdGggZGV2aWNlcy4KCiMjIERldmVsb3BtZW50CgpTdGF0aWMgR2l0SHViIFBhZ2VzIHNpdGUsIG1haW4gYnJhbmNoLCByb290IGZvbGRlci4gUnVuIGBweXRob24zIC1tIGh0dHAuc2VydmVyIDg3MjJgIGxvY2FsbHkuIHNjaGVtYS5zcWwgZG9jdW1lbnRzIHRoZSBhbHJlYWR5IGFwcGxpZWQgbWlncmF0aW9uLiBOZXZlciBpbmNsdWRlIGEgc2VjcmV0IG9yIHNlcnZpY2Ugcm9sZSBrZXkgaW4gdGhlIGNsaWVudC4gU3VwYWJhc2UgSlMgYW5kIEx1Y2lkZSBpY29ucyBoYXZlIGxpY2Vuc2VzIGFsb25nc2lkZSB0aGUgYXBwLgo=" download="FiTrack.txt">Setup guide</a></p>`,
+      `<p>${esc(user.email)}</p><button value=refresh>Sync now</button>
+<h4>Scriptable & Apple Watch</h4><p>One read-only summary key for both devices. Replacing it disconnects the previous key.</p><button value=key>Generate key</button> <button value=revoke>Revoke</button><div id=device></div><p><a href="data:text/plain;base64,Ly8gUnVuIG9uY2UgaW5zaWRlIFNjcmlwdGFibGUsIHRoZW4gY2hvb3NlIEZpVHJhY2sgaW4gYSBtZWRpdW0gd2lkZ2V0Lgpjb25zdCBrZXlOYW1lPSdmaXRyYWNrLXN1bW1hcnknCmlmKCFjb25maWcucnVuc0luV2lkZ2V0KXsKIGNvbnN0IGE9bmV3IEFsZXJ0KCkKIGEudGl0bGU9J0Nvbm5lY3QgRmlUcmFjaycKIGEubWVzc2FnZT0nUGFzdGUgdGhlIHByaXZhdGUgZGV2aWNlIGtleSBmcm9tIEZpVHJhY2suIExlYXZlIGJsYW5rIHRvIGtlZXAgdGhlIHN0b3JlZCBrZXkuJwogYS5hZGRTZWN1cmVUZXh0RmllbGQoJ0RldmljZSBrZXknKQogYS5hZGRBY3Rpb24oJ0NvbnRpbnVlJykKIGEuYWRkQ2FuY2VsQWN0aW9uKCdDYW5jZWwnKQogaWYoYXdhaXQgYS5wcmVzZW50QWxlcnQoKT09PS0xKSByZXR1cm4KIGxldCB0PWEudGV4dEZpZWxkVmFsdWUoMCkudHJpbSgpCiBpZih0KUtleWNoYWluLnNldChrZXlOYW1lLHQpCn0KY29uc3Qgdz1uZXcgTGlzdFdpZGdldCgpCncuYmFja2dyb3VuZENvbG9yPW5ldyBDb2xvcignIzE4MTgxZicpCncudXJsPSdodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8nCncucmVmcmVzaEFmdGVyRGF0ZT1uZXcgRGF0ZShEYXRlLm5vdygpKzkwMDAwMCkKZnVuY3Rpb24gbGluZShzLHNpemUsY29sb3IpewogbGV0IGw9dy5hZGRUZXh0KHMpCiBsLnRleHRDb2xvcj1uZXcgQ29sb3IoY29sb3IpCiBsLmZvbnQ9Rm9udC5zZW1pYm9sZFN5c3RlbUZvbnQoc2l6ZSkKIGwubWluaW11bVNjYWxlRmFjdG9yPS42OAogbC5saW5lTGltaXQ9Mgogdy5hZGRTcGFjZXIoNikKfQpsZXQgZGY9bmV3IERhdGVGb3JtYXR0ZXIoKQpkZi5kYXRlRm9ybWF0PSd5eXl5LU1NLWRkJwpsZXQgZGF5PWRmLnN0cmluZyhuZXcgRGF0ZSgpKQpsaW5lKCdGaVRyYWNrICAgICcrZGF5LDEzLCcjYjY5YWZmJykKdHJ5ewogY29uc3QgcmVxPW5ldyBSZXF1ZXN0KCdodHRwczovL2NwYW1idmdybHdkam9iZ2d4am13LnN1cGFiYXNlLmNvL3Jlc3QvdjEvcnBjL2ZpdHJhY2tfc3VtbWFyeScpCiByZXEubWV0aG9kPSdQT1NUJwogcmVxLmhlYWRlcnM9eydDb250ZW50LVR5cGUnOidhcHBsaWNhdGlvbi9qc29uJyxhcGlrZXk6J3NiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXgnfQogcmVxLmJvZHk9SlNPTi5zdHJpbmdpZnkoe3Rva2VuOktleWNoYWluLmdldChrZXlOYW1lKSxkYXl9KQogY29uc3Qgc3VtbWFyeT1hd2FpdCByZXEubG9hZEpTT04oKQogaWYodHlwZW9mIHN1bW1hcnkhPT0nc3RyaW5nJyl0aHJvdyBFcnJvcigpCiBzdW1tYXJ5LnNwbGl0KCdcbicpLmZvckVhY2goKHYsaSk9PmxpbmUodixpPT09MD8xODoxMyxpPT09Mz8nIzY5ZGZiZic6JyNmZmZmZmYnKSkKfWNhdGNoewogbGluZSgnT3BlbiBGaVRyYWNrIHRvIHN5bmMgb3IgY2hlY2sgeW91ciBkZXZpY2Uga2V5IGluIFNjcmlwdGFibGUuJywxNCwnI2ZmZmZmZicpCn0KU2NyaXB0LnNldFdpZGdldCh3KQppZighY29uZmlnLnJ1bnNJbldpZGdldClhd2FpdCB3LnByZXNlbnRNZWRpdW0oKQpTY3JpcHQuY29tcGxldGUoKQo=" download="FiTrack.js">Download Scriptable widget</a> · <a href="data:text/plain;base64,IyBGaVRyYWNrCgpbT3BlbiBGaVRyYWNrXShodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8pIGluIFNhZmFyaS4gT24gaVBob25lIHVzZSBTaGFyZSDihpIgQWRkIHRvIEhvbWUgU2NyZWVuLiBPbiBNYWMgdXNlIEZpbGUg4oaSIEFkZCB0byBEb2NrLgoKU2lnbiBpbiB3aXRoIHRoZSBzYW1lIGVtYWlsIGFuZCBwYXNzd29yZCBvbiBib3RoIGRldmljZXMuIFRoZSBkZWRpY2F0ZWQgRmlUcmFjayBTdXBhYmFzZSBwcm9qZWN0IGhhbmRsZXMgYWNjb3VudHMuIFNldCBpdHMgQXV0aCBTaXRlIFVSTCB0byBodHRwczovL2pmYWl0MTk4NC5naXRodWIuaW8vZml0cmFjay8gYmVmb3JlIHNpZ25pbmcgdXAuIEZpVHJhY2sgdXNlcyBzZXBhcmF0ZSB0YWJsZXMgYW5kIGJyb3dzZXIgc3RvcmFnZS4gVGhlIHN0YXJ0ZXIgcGxhbiBpcyBwdWJsaWMuIFBlcnNvbmFsIGNoYW5nZXMgc3luYyB0byB5b3VyIGFjY291bnQuIEd1ZXN0IG1vZGUgdXNlcyB0aGlzIGJyb3dzZXIgb25seS4gU2lnbiBpbiB0byBpbXBvcnQgZ3Vlc3QgY2hhbmdlcy4gV2hlbiBvbmxpbmUgdGhlIGFwcCBjaGVja3MgZm9yIGNoYW5nZXMgb24gZm9jdXMgYW5kIGV2ZXJ5IDE1IHNlY29uZHMgd2hpbGUgdmlzaWJsZSB3aXRoIG5vIGVkaXRvciBvcGVuLiBXYWl0IGZvciBTeW5jZWQgYmVmb3JlIHN3aXRjaGluZyBkZXZpY2VzLiBDb25jdXJyZW50IGVkaXRzIHRvIHRoZSBzYW1lIHJlY29yZCB1c2UgdGhlIGxhc3Qgd3JpdGUuCgojIyBUcmFpbmluZwoKU3RhcnQgaW4gV29ya291dCBCdWlsZGVyLiBPcGVuIENob29zZSB3b3Jrb3V0IHR5cGUgYW5kIHNlbGVjdCBXZWlnaHRsaWZ0aW5nLCBXYWxraW5nLCBCYXNrZXRiYWxsLCBPdGhlciBvciBORUFULiBOYW1lIGEgd29ya291dCwgZW50ZXIgaXRzIGRldGFpbHMsIHNlbGVjdCBkYXlzIHVuZGVyIFJlcGVhdCB3ZWVrbHkgYW5kIHNhdmUuIFVzZSBFZGl0IHRvIGNoYW5nZSB0aGUgZGF5cy4gRWFjaCB3ZWVrZGF5IGNhbiBoYXZlIG9uZSB3b3Jrb3V0IHBlciBjYXRlZ29yeS4gU2VsZWN0IGEgZGF5IGluIFdvcmtvdXRzIGFuZCBjbGljayBBc3NpZ24gd2Vla2x5IHRvIGNoYW5nZSBhbGwgZml2ZSBhc3NpZ25tZW50cyB0b2dldGhlci4gVW5hc3NpZ25lZCBhY3Rpdml0aWVzIGNvbnRyaWJ1dGUgemVybyB1bmxlc3MgeW91IGxvZyB0aGVtIGZvciB0aGF0IGRhdGUuCgpTZWxlY3QgYSBkYXkgYW5kIG9wZW4gYSBsaWZ0IHRvIGxvZyB3ZWlnaHQgYW5kIHJlcHMgc2VwYXJhdGVkIGJ5IGRhc2hlcy4gVGhlIGNpcmNsZSBsb2dzIHVubWFya2VkIGNvbXBsZXRlIHByZXNjcmlwdGlvbnMgZGlyZWN0bHkgb3Igb3BlbnMgdGhlIGVkaXRvciBmb3IgdGFyZ2V0cy4gVGFwIGEgZmlsbGVkIGNpcmNsZSB0byB1bmRvLiBVbmRlciBFeGVyY2lzZSAmIHByb2dyZXNzaW9uIGVkaXQgZnV0dXJlIHRhcmdldHMgb3IgcGFzdGUgYSBmb3JtIGxpbmsuIEFkZCBhbmQgcmVtb3ZlIGV4ZXJjaXNlcyBpbiBXb3Jrb3V0IEJ1aWxkZXIuIFBsYW4gZWRpdHMgYWZmZWN0IHRoZSByZWN1cnJpbmcgdGVtcGxhdGUgYWNyb3NzIHdlZWtzLiBDb21wbGV0ZWQgdmFsdWVzIHJlbWFpbiBpbiBleGVyY2lzZSBoaXN0b3J5LgoKVXNlICogYWZ0ZXIgYSByZXAgb3IgbG9hZCB0byB0cnkgaXQgbmV4dCB0aW1lLCA8IGZvciBob2xkIGFuZCA/IHRvIGZsYWcgcmVwbGFjZW1lbnQuIEdyYXkgcm93cyBhcmUgb3B0aW9uYWwuIFRoZSBjb3VudCBpbmNsdWRlcyBvcHRpb25hbCBsaWZ0cy4gQlcgbWVhbnMgYm9keXdlaWdodC4KCkNob29zZSB0aGUgYWN0aXZlIHBoYXNlIG9uIFdvcmtvdXRzLiBJbiBFbmVyZ3ksIGVkaXQgd2Vla2x5IGVzdGltYXRlcyBhbmQgZ2xvYmFsIGFjdGl2aXR5IHNldHRpbmdzLiBXYWxraW5nIGRlZmF1bHRzIHRvIDc1IGNhbCBwZXIgQXBwbGUgV2F0Y2ggbWlsZSwgYmFza2V0YmFsbCB0byA1IGNhbCBwZXIgbWludXRlIGFuZCBORUFUIHRvIDMwMCBjYWwgcGVyIGRheS4gUmF0ZSBjaGFuZ2VzIHJlY2FsY3VsYXRlIHJlY29yZGVkIHdhbGtzIGFuZCBiYXNrZXRiYWxsIHNlc3Npb25zLiBDb21wbGV0ZWQgTkVBVCBhbmQgbWFudWFsIEFjdGl2ZSBlc3RpbWF0ZXMgc3RheSBmaXhlZC4KCiMjIGlQaG9uZSB3aWRnZXQKCjEuIFNpZ24gaW4gYW5kIHRhcCBTeW5jZWQg4oaSIEdlbmVyYXRlIGtleS4gQ29weSBpdCBwcml2YXRlbHkuIFJlcGxhY2VtZW50IGludmFsaWRhdGVzIHRoZSBwcmV2aW91cyBrZXkuCjIuIERvd25sb2FkIFtGaVRyYWNrLmpzXSguL0ZpVHJhY2suanMpIGFuZCBvcGVuIGl0IGluIFNjcmlwdGFibGUsIG9yIHBhc3RlIGl0cyBjb250ZW50cyBpbnRvIGEgbmV3IHNjcmlwdCBuYW1lZCBGaVRyYWNrLiBSdW4gb25jZSBhbmQgcGFzdGUgdGhlIGtleS4gU2NyaXB0YWJsZSBzdG9yZXMgaXQgaW4gS2V5Y2hhaW4uCjMuIEFkZCBhIG1lZGl1bSBTY3JpcHRhYmxlIEhvbWUgU2NyZWVuIHdpZGdldC4gRWRpdCBXaWRnZXQg4oaSIFNjcmlwdCDihpIgRmlUcmFjay4gVGFwIHRvIG9wZW4gdGhlIGFwcC4gaU9TIGNvbnRyb2xzIHJlZnJlc2ggdGltaW5nLgoKIyMgQXBwbGUgV2F0Y2gKCkNyZWF0ZSBhIHNob3J0Y3V0IG5hbWVkIEZpVHJhY2sgaW4gU2hvcnRjdXRzIG9uIGlQaG9uZS4gSW4gRGV0YWlscyBlbmFibGUgU2hvdyBvbiBBcHBsZSBXYXRjaC4gVXNlIHRoZSBzYW1lIGRldmljZSBrZXkgYXMgdGhlIHdpZGdldC4gS2VlcCB0aGlzIHNob3J0Y3V0IHByaXZhdGUuCgoxLiBGb3JtYXQgQ3VycmVudCBEYXRlIHdpdGggY3VzdG9tIGZvcm1hdCBgeXl5eS1NTS1kZGAuCjIuIEFkZCBHZXQgQ29udGVudHMgb2YgVVJMIGZvciBgaHR0cHM6Ly9jcGFtYnZncmx3ZGpvYmdneGptdy5zdXBhYmFzZS5jby9yZXN0L3YxL3JwYy9maXRyYWNrX3N1bW1hcnlgIHdpdGggbWV0aG9kIFBPU1QuCjMuIFNldCBoZWFkZXIgYGFwaWtleWAgdG8gYHNiX3B1Ymxpc2hhYmxlX2YyaW85ZGhQdjFVcjV4MDI3T0tGSlFfSnFVdWtIWXhgLgo0LiBDaG9vc2UgSlNPTiByZXF1ZXN0IGJvZHkuIEFkZCB0ZXh0IGZpZWxkIGB0b2tlbmAgd2l0aCB0aGUgcHJpdmF0ZSBkZXZpY2Uga2V5IGFuZCB0ZXh0IGZpZWxkIGBkYXlgIHdpdGggdGhlIEZvcm1hdHRlZCBEYXRlIHZhcmlhYmxlLgo1LiBBZGQgU2hvdyBSZXN1bHQgd2l0aCBDb250ZW50cyBvZiBVUkwuIFJ1biBvbiBpUGhvbmUgb25jZSB0byBhbGxvdyBhY2Nlc3MsIHRoZW4gbGF1bmNoIGZyb20gV2F0Y2ggU2hvcnRjdXRzLgoKRGV2aWNlIGFjY2VzcyBpcyByZWFkLW9ubHkuIE9wZW4gdGhlIHdlYiBhcHAgYW5kIHN5bmMgaWYgdGhlIHN1bW1hcnkgaXMgbWlzc2luZy4gRWFjaCBzYXZlIHByZXBhcmVzIHN1bW1hcmllcyBmcm9tIHNldmVuIGRheXMgYWdvIHRocm91Z2ggZm91cnRlZW4gZGF5cyBhaGVhZC4gVXNlIFJldm9rZSB0byBkaXNhYmxlIGJvdGggZGV2aWNlcy4KCiMjIERldmVsb3BtZW50CgpTdGF0aWMgR2l0SHViIFBhZ2VzIHNpdGUsIG1haW4gYnJhbmNoLCByb290IGZvbGRlci4gUnVuIGBweXRob24zIC1tIGh0dHAuc2VydmVyIDg3MjJgIGxvY2FsbHkuIHNjaGVtYS5zcWwgZG9jdW1lbnRzIHRoZSBhbHJlYWR5IGFwcGxpZWQgbWlncmF0aW9uLiBOZXZlciBpbmNsdWRlIGEgc2VjcmV0IG9yIHNlcnZpY2Ugcm9sZSBrZXkgaW4gdGhlIGNsaWVudC4gU3VwYWJhc2UgSlMgYW5kIEx1Y2lkZSBpY29ucyBoYXZlIGxpY2Vuc2VzIGFsb25nc2lkZSB0aGUgYXBwLgo=" download="FiTrack.txt">Setup guide</a></p>`,
       async (_, action) => {
         if (action === "refresh") {
           modal.close();
           return sync();
-        }
-        if (action === "out") {
-          if (busy || Object.keys(pending).length)
-            throw Error("Sync before signing out.");
-          const { error } = await client.auth.signOut({ scope: "local" });
-          if (error) throw error;
-          localStorage.removeItem("fitrack-v2-" + user.id);
-          location.reload();
-          return;
         }
         if (!confirm("Disconnect any previous device key?")) return;
         if (action === "revoke") {
@@ -2434,6 +2537,7 @@ async function init() {
     localStorage.getItem("fitrack-v2-" + (user?.id || "guest")) || "{}",
   ));
   render();
+  statusLabel("Syncing");
   await sync();
   if (user) {
     let guest = JSON.parse(
