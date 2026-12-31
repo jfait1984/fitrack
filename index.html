@@ -1309,6 +1309,20 @@ dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-t
 .phasePicker button[aria-pressed=true] {background:var(--drawer);color:var(--c0)}
 @media (hover:hover) and (pointer:fine){.phasePicker button:hover {background:var(--tint)}}
 @media(max-width:420px){.energyHero .head {padding-inline:12px;gap:5px}.energyHero h3 {font-size:19px}.phasePicker summary {padding:0 8px;font-size:13px}}
+.liftThumb {position:relative;display:grid;place-items:center;flex:none;width:80px;height:45px;border-radius:7px;overflow:hidden;background:var(--panel);color:var(--muted)}
+.liftThumb img {position:absolute;width:100%;height:100%;object-fit:cover}
+.liftThumb img + i {position:absolute;bottom:3px;right:3px;background-color:white;width:17px;height:17px;filter:drop-shadow(0 1px 2px #000)}
+@container (max-width:540px) {
+  .workoutPanel .exercise {gap:9px}
+  .liftThumb {width:56px;height:44px}
+  .workoutPanel .num {min-width:0;max-width:38%}
+}
+@container (max-width:360px) {
+  .workoutPanel .item {display:grid;grid-template-columns:1fr auto;gap:4px}
+  .workoutPanel .item .num {grid-column:1;text-align:left;margin:0;max-width:none;font-size:13px}
+  .workoutPanel .num small {display:inline;margin-left:6px}
+  .workoutPanel .item i {grid-column:2;grid-row:1/3}
+}
 </style>
   <script>
     function setTheme(mode) {
@@ -1736,9 +1750,18 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
     ${w ? `<div class="breakdownLine exerciseFooter"><button class=tag onclick="edit(undefined,${extraId})">+ Add exercise</button></div>` : ""}` : ""}
   </div>`;
 }
+function liftThumbnail(e) {
+  const clip = youtubeVideo(e.video);
+  const href = clip?.href || (/^https?:\/\//i.test(e.video) ? e.video : "");
+  if (!href) return `<span class="liftThumb" aria-hidden="true">${icon("dumbbell")}</span>`;
+  return `<a class="liftThumb" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${esc(e.name)} form video">
+    ${clip ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${clip.id}/mqdefault.jpg" onerror="this.remove()">` : ""}
+    ${icon("circle-play")}
+  </a>`;
+}
 function row(e,extraId=null) {
   const {reps:r,weight:w} = e;
-  return `<div class="exercise ${e.optional ? "optional" : ""}"><button class=item onclick="edit(${e.id},${extraId})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
+  return `<div class="exercise ${e.optional ? "optional" : ""}">${liftThumbnail(e)}<button class=item onclick="edit(${e.id},${extraId})"><span><b>${esc(e.name)}</b><small>${e.sets} sets × ${esc(e.range)}${e.range.endsWith("s") ? "" : " reps"}${e.optional ? " · Optional" : ""}</small></span><span class=num>${w === "0" ? "BW" : esc(w) + " lb"}<small>${esc(r)}</small></span>${icon("chevron-right")}</button></div>`;
 }
 const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
 function dailyEnergy(a) {
