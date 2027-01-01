@@ -570,7 +570,7 @@ input[type="search"] {
   .flex {
     flex-wrap: wrap;
   }
-  .heading h1 {
+  .heading p {
     flex: 1;
   }
   .balance {
@@ -589,7 +589,7 @@ input[type="search"] {
     margin: 10px;
     font-size: 12px;
   }
-  .heading h1 {
+  .heading p {
     font-size: 17px;
   }
 }
@@ -694,18 +694,11 @@ header strong {
     padding-top: 21px;
   }
   #burger,
-  #drawer .flex button,
-  header strong {
+  #drawer > .flex {
     display: none;
   }
   header .wrap {
     justify-content: space-between;
-  }
-  header .wrap:before {
-    content: attr(data-page);
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
   }
 }
 @media (min-width: 801px) and (max-width: 1290px) {
@@ -1227,7 +1220,7 @@ dialog h3 {
  .themeSwitch button {width:40px;padding:0}
  header strong {font-size:21px}
 }
-@media(max-width:360px){header strong img {display:none}}
+@media(max-width:370px){header strong img {width:26px} header strong {gap:5px;font-size:18px} header .wrap {gap:5px} .themeSwitch button {width:34px}}
 .watchClip {position:relative;aspect-ratio:16/9;justify-content:center;background:#171621;border-radius:12px;overflow:hidden;text-decoration:none}
 .watchClip img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 .watchClip span {position:relative;display:flex;align-items:center;gap:8px;color:white;background:#101018eb;border-radius:24px;padding:12px 16px;font-weight:600}
@@ -1373,6 +1366,7 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .weightSlot button:not([hidden]) {width:100%;min-width:0;height:36px;margin:0;padding:0;font-size:clamp(10px,3.3cqw,13px);background:transparent;color:var(--secondary);border:1px solid var(--line)}
 .weightSlot button:disabled {opacity:.45;cursor:default}
 .weightSlot button[aria-pressed=true] {background:var(--tint);color:var(--c0);border-color:currentColor}
+#builder .rateRow {margin-bottom:16px}
 #builder .rateRow label {
   display:grid;
   grid-template-rows:subgrid;
@@ -1392,6 +1386,7 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .workoutActions button {margin:0}
 #movements + button {display:flex;margin:24px auto 36px}
 @media(max-width:380px){.workoutActions button {padding-inline:9px}}
+.heading p {margin:6px 0 0;color:var(--secondary);font-size:17px;font-weight:500}
 </style>
   <script>
     function setTheme(mode) {
@@ -1413,7 +1408,7 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
       >
         ☰
       </button>
-      <strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD0UlEQVR4nO3d3W0bSRCF0dZic3FWzsGROAY7C4fiaLwPAgSurEtxZnp+qnjOkwG/jNhfV8mUQL/8+vFnwEf+OfsBuC5xEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iD69+wHONTXb1/e/vzz++8Tn6SElyf5CIbbLG5J5I6nWCupjPt/Rf84Pj1+fST942A1cYwxxtdvX8yPvzWPw5Fv0TwOtugcx9KxYcy80zkONhIHUds47Ijt2saxjqRu9YzDGU/RMw6maBiHsTFLwziYRRzvGTxvusXhaCfqFgcTtYrD2JirVRyziOyVOIj6xOG6T9cnDqZrEsf0sWEOjTZxsIcOcbjlO+kQBzsRB1H5OPbbKbZV+TjYT+04XO5d1Y5jER/FsdQTxTGW9/Hkk6lwHE9+cgcoHMcidsoKVeMwNg5QNY5FbseGEfK4p4hji2ceUSXjeOYDO1LJOBaxR1arF4excZh6cSzy4djwVtiDisXxtOd0imJxcKTOcfhWdKNKcUzcKb7teESlOBYxNrYr85/xtLm7R34hG29ImTgWuebYKNd327XyqYMDKlfGqBLHFV7ZLc9whedfoUYci1xzp1RUII6i1+5N3ecvEMcixsZEV49j12t3wFthdcfGuH4cnGjC+xzXuRx2ylwmx46uc23W6RPHurFh2NzRJ45jVB8GizSJ44IDoEFGTeJgDz1/Knu6FWPjgsOvw+TY+LL6rbCkQxwNXHBsjAZxXPBlbTNaysfRwAX7flU4jp/ff896WS97POeqGse5x3lncbTZKaPiP2Wb3fIrfznFJseVX8p+JkwOB/am004Z5SbHfk55K+zi90ocROKYptlOGeI40cV3yhDHLT+Be0ccc7QMRRznuP5OGeLgDnH8z7oL3XKnDHFstC6LEjtliGO7rmNjiIM7xHG0KjtliONvhQ5vb+I4VK3yxEEkDiJxfGCn4V9rpwxxcIc4iMRxkHI7ZYiDO8TxsYoXfTpxHKFoauIgEgeROCKf7yAOInEQiWNfdXfKEMd9pY92O3EQiWNH1QePOIjEsZfqY2OI41MNzng1cRCJYxc95o04iMTxuR5jYAVxzNcmJnEQieMhjw+DNmNjjPHy68efs5+hjPuf09Ipi1cmxwJ3jr9fGcPkWOd2hLTM4pU4iKwVInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIPoPDE3YOTlxjSEAAAAASUVORK5CYII=" width="36" />FiTrack</strong>
+      <strong><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD0UlEQVR4nO3d3W0bSRCF0dZic3FWzsGROAY7C4fiaLwPAgSurEtxZnp+qnjOkwG/jNhfV8mUQL/8+vFnwEf+OfsBuC5xEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iD69+wHONTXb1/e/vzz++8Tn6SElyf5CIbbLG5J5I6nWCupjPt/Rf84Pj1+fST942A1cYwxxtdvX8yPvzWPw5Fv0TwOtugcx9KxYcy80zkONhIHUds47Ijt2saxjqRu9YzDGU/RMw6maBiHsTFLwziYRRzvGTxvusXhaCfqFgcTtYrD2JirVRyziOyVOIj6xOG6T9cnDqZrEsf0sWEOjTZxsIcOcbjlO+kQBzsRB1H5OPbbKbZV+TjYT+04XO5d1Y5jER/FsdQTxTGW9/Hkk6lwHE9+cgcoHMcidsoKVeMwNg5QNY5FbseGEfK4p4hji2ceUSXjeOYDO1LJOBaxR1arF4excZh6cSzy4djwVtiDisXxtOd0imJxcKTOcfhWdKNKcUzcKb7teESlOBYxNrYr85/xtLm7R34hG29ImTgWuebYKNd327XyqYMDKlfGqBLHFV7ZLc9whedfoUYci1xzp1RUII6i1+5N3ecvEMcixsZEV49j12t3wFthdcfGuH4cnGjC+xzXuRx2ylwmx46uc23W6RPHurFh2NzRJ45jVB8GizSJ44IDoEFGTeJgDz1/Knu6FWPjgsOvw+TY+LL6rbCkQxwNXHBsjAZxXPBlbTNaysfRwAX7flU4jp/ff896WS97POeqGse5x3lncbTZKaPiP2Wb3fIrfznFJseVX8p+JkwOB/am004Z5SbHfk55K+zi90ocROKYptlOGeI40cV3yhDHLT+Be0ccc7QMRRznuP5OGeLgDnH8z7oL3XKnDHFstC6LEjtliGO7rmNjiIM7xHG0KjtliONvhQ5vb+I4VK3yxEEkDiJxfGCn4V9rpwxxcIc4iMRxkHI7ZYiDO8TxsYoXfTpxHKFoauIgEgeROCKf7yAOInEQiWNfdXfKEMd9pY92O3EQiWNH1QePOIjEsZfqY2OI41MNzng1cRCJYxc95o04iMTxuR5jYAVxzNcmJnEQieMhjw+DNmNjjPHy68efs5+hjPuf09Ipi1cmxwJ3jr9fGcPkWOd2hLTM4pU4iKwVInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIPoPDE3YOTlxjSEAAAAASUVORK5CYII=" width="36" />FiTrack</strong>
 
       <div class="themeSwitch" role="group" aria-label="Appearance">
 <button value="light" title="Light" aria-label="Light"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg><span>Light</span></button>
@@ -1435,8 +1430,8 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
   <dialog></dialog>
   <dialog id="drawer" aria-label="Main menu">
     <div class="flex">
-      <strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAD0UlEQVR4nO3d3W0bSRCF0dZic3FWzsGROAY7C4fiaLwPAgSurEtxZnp+qnjOkwG/jNhfV8mUQL/8+vFnwEf+OfsBuC5xEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iD69+wHONTXb1/e/vzz++8Tn6SElyf5CIbbLG5J5I6nWCupjPt/Rf84Pj1+fST942A1cYwxxtdvX8yPvzWPw5Fv0TwOtugcx9KxYcy80zkONhIHUds47Ijt2saxjqRu9YzDGU/RMw6maBiHsTFLwziYRRzvGTxvusXhaCfqFgcTtYrD2JirVRyziOyVOIj6xOG6T9cnDqZrEsf0sWEOjTZxsIcOcbjlO+kQBzsRB1H5OPbbKbZV+TjYT+04XO5d1Y5jER/FsdQTxTGW9/Hkk6lwHE9+cgcoHMcidsoKVeMwNg5QNY5FbseGEfK4p4hji2ceUSXjeOYDO1LJOBaxR1arF4excZh6cSzy4djwVtiDisXxtOd0imJxcKTOcfhWdKNKcUzcKb7teESlOBYxNrYr85/xtLm7R34hG29ImTgWuebYKNd327XyqYMDKlfGqBLHFV7ZLc9whedfoUYci1xzp1RUII6i1+5N3ecvEMcixsZEV49j12t3wFthdcfGuH4cnGjC+xzXuRx2ylwmx46uc23W6RPHurFh2NzRJ45jVB8GizSJ44IDoEFGTeJgDz1/Knu6FWPjgsOvw+TY+LL6rbCkQxwNXHBsjAZxXPBlbTNaysfRwAX7flU4jp/ff896WS97POeqGse5x3lncbTZKaPiP2Wb3fIrfznFJseVX8p+JkwOB/am004Z5SbHfk55K+zi90ocROKYptlOGeI40cV3yhDHLT+Be0ccc7QMRRznuP5OGeLgDnH8z7oL3XKnDHFstC6LEjtliGO7rmNjiIM7xHG0KjtliONvhQ5vb+I4VK3yxEEkDiJxfGCn4V9rpwxxcIc4iMRxkHI7ZYiDO8TxsYoXfTpxHKFoauIgEgeROCKf7yAOInEQiWNfdXfKEMd9pY92O3EQiWNH1QePOIjEsZfqY2OI41MNzng1cRCJYxc95o04iMTxuR5jYAVxzNcmJnEQieMhjw+DNmNjjPHy68efs5+hjPuf09Ipi1cmxwJ3jr9fGcPkWOd2hLTM4pU4iKwVInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIPoPDE3YOTlxjSEAAAAASUVORK5CYII=" width="36" />FiTrack</strong
-      ><button aria-label="Close menu" onclick="closeMenu()">✕</button>
+      <strong>Menu</strong>
+      <button aria-label="Close menu" onclick="closeMenu()">✕</button>
     </div>
     <div class="accountBar">
       <button id="sync" aria-live="polite" title="Cloud sync and device settings" onclick="closeMenu(); account()" hidden></button>
@@ -1718,7 +1713,7 @@ function render() {
     3: "flame",
     5: "settings-2",
   };
-  $("header .wrap").dataset.page = pages[tab];
+  const pageHeading = `<h1>${pages[tab]}</h1>`;
   $("nav").innerHTML = [0, 3, 5]
     .map(
       (i) =>
@@ -1729,15 +1724,15 @@ function render() {
     week = days.map((_, i) => add(date, i - d)),
     a = energy(date),
     es = list(d);
-  let calendar = `<div class="flex heading"><h1>${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</h1></div>
+  let calendar = `<div class="flex heading"><p>${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" })}</p></div>
 <div class="week energyWeek">${week.map((dt, i) => `<button aria-pressed="${i === d}" class="${i === d ? "chosen" : ""}" onclick="selectDay(${i - d})"><small>${days[i]}</small>${dt.getDate()}<em class="${extras(state["day:"+key(dt)]).length || kinds.some((_, j) => dailyWorkout(j, dt)) ? "" : "rest"}"></em></button>`).join("")}</div>`;
   if (tab === 5) return buildView();
   if (tab === 3) {
-    main.innerHTML = budget();
+    main.innerHTML = pageHeading + budget();
     updateEstimates();
     return;
   }
-  const top = calendar + dailyEnergy(a);
+  const top = pageHeading + calendar + dailyEnergy(a);
 
   const entry = state["day:" + key(date)] || {};
   const activeTypes = kinds
