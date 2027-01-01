@@ -1639,7 +1639,7 @@ function summary(dt) {
     es = list(d, dt);
   const sessions = kinds.map((_,i)=>dailyWorkout(i,dt) ? (a[fields[i]] > 0 || !!a["done"+i]) : null)
     .filter(done=>done!==null).concat(extras(a).map(x=>x.actual!=null));
-  const plan = activityPlan(state.phase ?? 0,d);
+  const plan = dailyPlan(dt);
   return [
     es.length
       ? title(dt)
@@ -1845,9 +1845,24 @@ function newLiftForm(id) {
       <button class=primary>Save exercise</button>
     </form></details>`;
 }
-const weekdayGoal = (d) => estimates(state.phase ?? 0, d)[0];
+// Use planned amounts, including the saved snapshot for completed sessions.
+function dailyPlan(dt) {
+  const costs = fields.map(()=>0);
+  let miles=0, minutes=0;
+  const sessions = fields.map((_,i)=>dailyWorkout(i,dt))
+    .concat(extras(state["day:"+key(dt)]).map(x=>x.workout));
+  for(const w of sessions){
+    if(!w) continue;
+    costs[w.type]+=Number(workoutCost(w));
+    if(w.type===1) miles+=Number(w.miles || 0);
+    if(w.type===2) minutes+=Number(w.ball || 0);
+  }
+  const [lift,walk,court,other,neat]=costs;
+  return {lift,walk,court,other,neat,miles:+miles.toFixed(4),minutes:+minutes.toFixed(4),
+    active:costs.reduce((sum,n)=>sum+n,0)};
+}
 function dailyEnergy(a) {
-  const plan = activityPlan(state.phase ?? 0,date.getDay());
+  const plan = dailyPlan(date);
   const goal = plan.active;
   const targets = [plan.lift,plan.walk,plan.court,plan.neat,plan.other];
   const values = [0,1,2,4,3].map(i=>a.calories[i]);
@@ -2083,7 +2098,7 @@ function currentMotion(a, goal) {
 }
 
 function animateEnergy(before) {
-  const goal = weekdayGoal(date.getDay()), after = energy(date);
+  const goal = dailyPlan(date).active, after = energy(date);
   const prior = currentMotion(before, goal);
   ringMotion = null;
   if (!$(".ring") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -2097,7 +2112,7 @@ function animateEnergy(before) {
   function frame(now) {
     if (ringMotion !== motion) return;
     const ring = $(".ring");
-    if (!ring || !currentMotion(energy(date), weekdayGoal(date.getDay()))) {
+    if (!ring || !currentMotion(energy(date), dailyPlan(date).active)) {
       ringMotion = null;
       return;
     }
