@@ -1224,16 +1224,7 @@ dialog h3 {
 .fiConfirm .primary {background:var(--signal)}
 .fiConfirm button:focus-visible {outline:2px solid var(--c0);outline-offset:2px}
 dialog .forgot {background:none;border:0;color:var(--c0);padding:12px 0;margin-top:8px;display:flex}
-.rates input, .rates select { height: 46px; }
-.rates select {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: 36px;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: right 19px center, right 13px center;
-  background-size: 6px 6px;
-  background-repeat: no-repeat;
-}
+.rates input { height: 46px; }
 
 .estimates table {min-width:900px;table-layout:auto;font-size:14px}
 .estimates th:first-child {position:sticky;left:0;background:var(--panel);width:52px;z-index:1;padding-inline:7px}
@@ -1374,10 +1365,21 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 #movements + button {display:flex;margin:24px auto 36px}
 @media(max-width:380px){.workoutActions button {padding-inline:9px}}
 .heading p {margin:6px 0 0;color:var(--secondary);font-size:17px;font-weight:500}
-.rangeTools {margin-top:12px;flex-wrap:wrap}
-.rangeTools button {font-size:13px;padding:8px 12px}
-.rangeTools button[aria-pressed=true],.estimates input.rangeCell {background:var(--tint);border-color:var(--c0);box-shadow:inset 0 0 0 1px var(--c0)}
 .ring > svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.estimates tfoot td:last-child {background:var(--c0);color:var(--onAccent)}
+section.rates {overflow:visible}
+.neatField {margin:16px 0;font-size:14px;color:var(--muted);line-height:1.6}
+.neatPicker summary {margin-top:5px;height:46px;background:var(--field);color:var(--ink);font-size:16px;font-weight:400}
+.neatPicker > div {top:auto;bottom:calc(100% + 6px);width:100%;max-height:45vh;overflow:auto}
+.neatPicker button {margin:0}
+.inlineLift .restStart {display:inline-flex;align-items:center;gap:6px;margin:9px 0 0;padding:8px 11px;background:var(--tint);color:var(--c0);font-size:13px;white-space:nowrap}
+.restChoices {display:flex;flex-wrap:wrap;gap:8px}
+.restChoices button {flex:1;justify-content:center;padding:10px;white-space:nowrap;margin:0;min-height:44px}
+#restPill {position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;z-index:100;background:var(--c0);color:var(--onAccent);box-shadow:0 5px 22px #0004;border-radius:40px;padding:6px 8px 6px 18px;min-height:52px;white-space:nowrap;font-weight:600}
+#restPill b {font-size:19px;font-variant-numeric:tabular-nums}
+#restPill button {border:0;background:#0002;color:inherit;border-radius:50%;width:40px;height:40px;padding:0;justify-content:center}
+#restPill:has([role=status]) {padding-right:18px;pointer-events:none}
+@media(min-width:1024px){#restPill {left:calc(50% + 116px)}}
 </style>
   <script>
     function setTheme(mode) {
@@ -1587,8 +1589,12 @@ const exercises = () => [
 ].filter(e => e.day !== 7);
 const fields = ["lift", "miles", "ball", "other", "neat"];
 const additionKey = (i, dt) => "added:" + key(dt) + ":" + i;
-const dailyWorkout = (i, dt) =>
-  state["day:" + key(dt)]?.["done" + i] || state[additionKey(i, dt)]?.workout || assigned(i, dt.getDay());
+function dailyWorkout(i,dt) {
+  const entry=state["day:"+key(dt)];
+  const scheduled=assigned(i,dt.getDay());
+  return entry?.["done"+i] || state[additionKey(i,dt)]?.workout ||
+    (scheduled && entry?.["skipped"+i]===scheduled.id ? null : scheduled);
+}
 const list = (d, dt = date) =>
   lifts(dailyWorkout(0, dt)?.id);
 const title = (dt) => dailyWorkout(0, dt)?.label || "No workout assigned";
@@ -1720,7 +1726,6 @@ function render() {
   if (tab === 5) return buildView();
   if (tab === 3) {
     main.innerHTML = pageHeading + budget();
-    enableEstimateRanges();
     updateEstimates();
     return;
   }
@@ -1754,7 +1759,7 @@ ${
       const expanded = main.querySelector('.dayWorkout[aria-expanded="true"]')?.dataset.slot === key(date)+"-"+rowId;
       return `<div class=workoutLine>${w ? `<label class=completion><input type=checkbox aria-label="Complete ${esc(w.label)}" ${done ? "checked" : ""} onchange="completeWorkout(${i},this.checked,undefined,${extraId})"></label>` : ""}<button class="act dayWorkout" aria-expanded="${expanded}" aria-controls="panel-${rowId}" data-slot="${key(date)}-${rowId}" onclick="toggleWorkout(this)">
  <span style="color:var(--c${[0, 1, 2, 4, 3][i]})">${icon(marks[i])}</span>
- <span>${esc(w?.label || kinds[i])}<small>${[extra ? "Extra "+kinds[i] : w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small></span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${extra || state[additionKey(i, date)] ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeAdded(${i},${extraId})">${icon("x")}</button>` : ""}</div>${workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId)}`;
+ <span>${esc(w?.label || kinds[i])}<small>${[extra ? "Extra "+kinds[i] : w ? kinds[i] : "", info, done ? "Completed" : "Planned"].filter(Boolean).join(" · ")}</small></span><b>${fmt(value)} cal</b>${icon("chevron-right")}</button>${w ? `<button class=tag aria-label="Remove ${esc(w.label)} from this date" onclick="removeDailyWorkout(${i},${extraId})">${icon("x")}</button>` : ""}</div>${workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId)}`;
     })
     .join("") || "<p>No workouts for this day.</p>"
 }
@@ -1791,7 +1796,7 @@ function workoutPanel(i,w,amount,done,value,es,expanded,rowId,extraId) {
   const rate = i===1 ? walkRate()+" cal/mi" : i===2 ? courtRate()+" cal/min" : "";
   const sets = es.reduce((n,e)=>n+Number(e.sets),0);
   return `<div class=workoutPanel id="panel-${rowId}" ${expanded?"":"hidden"}>
-    <form class="breakdownLine dailyAmount" onsubmit="event.preventDefault();completeWorkout(${i},true,this.elements.amount.valueAsNumber,${extraId})">
+    <form class="breakdownLine dailyAmount" onsubmit="event.preventDefault();saveDailyAmount(this,${i},${extraId})">
       <div><b>${duration}${rate ? rate+" · " : ""}Planned ${fmt(plan)} cal</b>
         ${w?.note ? `<small>${esc(w.note)}</small>` : ""}
       </div>
@@ -1831,6 +1836,7 @@ function row(e) {
     <div class=liftIdentity>${liftThumbnail(e)}<div><strong>${esc(e.name)}</strong>
     ${e.optional?"<small>Optional</small>":""}
     ${e.note?`<small>${esc(e.note)}</small>`:""}
+    <button class=restStart type=button onclick="chooseRest(this)" aria-haspopup="dialog">${icon("timer")} Rest Timer</button>
     </div></div>
     ${liftFields(e)}
   </form>`;
@@ -1914,11 +1920,15 @@ function estimateRow(day,d) {
     return `<td><input aria-label="${day} ${label} ${unit}" type=number inputmode="${decimal?'decimal':'numeric'}" min=0 step="${decimal?'any':1}" required value="${plan[name]}" data-col="${k}" onfocus="this.select()"></td>`;
   }).join("")}</tr>`;
 }
-function setNeatLevel(select) {
-  const input = select.form.elements.dailyNeat;
-  input.hidden = select.value !== "custom";
-  if (input.hidden) input.value = select.value;
-  else input.select();
+function setNeatLevel(button) {
+  const picker=button.closest("details"), input=button.form.elements.dailyNeat;
+  const summary=picker.querySelector("summary");
+  picker.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+  summary.querySelector("span").textContent=button.textContent;
+  picker.open=false;
+  input.hidden=button.value!=="custom";
+  if(input.hidden){input.value=button.value;summary.focus()}
+  else {input.focus();input.select()}
 }
 function budget() {
   const levels = [["Low",275],["Baseline",300],["High",325],["Very high",350]];
@@ -1926,7 +1936,6 @@ function budget() {
 
   return `<section class="pad estimates"><div class="flex head"><h3>Total daily calorie burn</h3><small>cal / day</small></div>
   <div class="flex tabs">${phases.map((p,i)=>`<button onclick="phase=${i};render()" aria-pressed="${i===phase}" class="${i===phase?'chosen':''}">${p}</button>`).join("")}</div>
-  <div class="flex rangeTools"><button type=button id=rangeMode aria-pressed=false>Select range</button><button type=button id=pasteRange hidden>Paste</button><small id=rangeStatus role=status></small></div>
   <div class=estimateScroll><table oninput="updateEstimates()" onchange="commitEstimate(event.target)" onkeydown="if(event.key==='Enter')event.target.blur()">
   <thead><tr><th>📅<br>Day</th>${energyColumns.map(([,emoji,label,unit])=>`<th scope=col>${emoji}<br>${label}<br>${unit}</th>`).join("")}</tr></thead>
   <tbody>${days.map(estimateRow).join("")}</tbody>
@@ -1937,9 +1946,11 @@ function budget() {
     <div class=rateFields>
     <label>🚶 Walking · cal/mi<input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
     <label>🏀 Basketball · cal/min<input required type=number min=0.01 step=any inputmode=decimal name=courtRate value="${courtRate()}"></label>
-    <div><label>⚡ NEAT · cal/day<select onchange="setNeatLevel(this)">
-    ${levels.map(([name,value])=>`<option value="${value}" ${dailyNeat()===value?"selected":""}>${name} · ${value}</option>`).join("")}
-    <option value="custom" ${custom?"selected":""}>Custom</option></select></label>
+    <div class=neatField><span id=neatLabel>⚡ NEAT · cal/day</span>
+    <details class="phasePicker neatPicker">
+    <summary aria-labelledby="neatLabel neatValue"><span id=neatValue>${custom?"Custom":levels.find(([,v])=>v===dailyNeat()).join(" · ")}</span>${icon("chevron-right")}</summary>
+    <div>${[...levels,["Custom","custom"]].map(([name,v])=>`<button type=button value="${v}" aria-pressed="${v==="custom"?custom:v===dailyNeat()}" onclick="setNeatLevel(this)">${name}${v==="custom"?"":" · "+v}</button>`).join("")}</div>
+    </details>
     <input aria-label="Custom NEAT cal/day" required type=number min=0 step=1 inputmode=numeric name=dailyNeat value="${dailyNeat()}" ${custom?"":"hidden"}></div>
     </div>
     <button class=primary>Save settings</button> <small id=rateStatus role=status></small>
@@ -1967,7 +1978,7 @@ function updateEstimates() {
       ? +(n/7).toFixed(2) : (name==="net"?signed:fmt)(Math.round(n/7));
   });
 }
-function commitEstimate(input,batch) {
+function commitEstimate(input) {
   const d=+input.closest("tr").dataset.day, k=input.dataset.col;
   const prefix=`estimate:${phase}:${d}:`;
   if (!input.validity.valid) input.value=activityPlan(phase,d)[energyColumns.find(c=>c[4]===k)[0]];
@@ -1975,105 +1986,9 @@ function commitEstimate(input,batch) {
     input.defaultValue=input.value;
     const changes={[prefix+k]:input.valueAsNumber};
     if ((isNaN(+k) && typeof state[prefix+"0"]==="number") || (k==="0" && input.valueAsNumber===activityPlan(phase,d).sum)) changes[prefix+"0"]=false;
-    if(batch) Object.assign(batch,changes);
-    else save(changes,false);
-  }
-  if(!batch) updateEstimates();
-}
-function enableEstimateRanges(){
-  const table=$(".estimates table"), body=table.tBodies[0];
-  const inputs=[...body.querySelectorAll("input")];
-  const mode=$("#rangeMode"), status=$("#rangeStatus");
-  let anchor, end, selected=[], dragging=false, touchMode=false;
-  const row=x=>x.closest("tr").sectionRowIndex, col=x=>x.closest("td").cellIndex;
-  function select(first,last=first){
-    anchor=first;
-    end=last;
-    selected=first?inputs.filter(x=>(row(x)-row(first))*(row(x)-row(last))<=0 &&
-      (col(x)-col(first))*(col(x)-col(last))<=0):[];
-    for(const x of inputs)x.classList.toggle("rangeCell",selected.includes(x));
-    $("#pasteRange").hidden=selected.length<2 || !navigator.clipboard?.readText;
-    status.textContent=selected.length>1?selected.length+" cells selected":touchMode?
-      (first?"Tap the last cell.":"Tap the first cell."):"";
-  }
-  function setMode(on){
-    touchMode=on;
-    mode.setAttribute("aria-pressed",String(on));
-    mode.textContent=on?"Cancel selection":"Select range";
-  }
-  mode.onclick=()=>{setMode(!touchMode);select()};
-  body.onfocusin=e=>{
-    if(inputs.includes(e.target)&&e.target!==anchor)select(e.target);
-  };
-  body.onpointerdown=e=>{
-    const x=e.target.closest("td")?.querySelector("input");
-    if(!x || e.button!==0)return;
-    if(touchMode || (anchor && e.shiftKey)){
-      e.preventDefault();
-      if(!anchor){select(x);return}
-      setMode(false);
-      select(anchor,x);
-      anchor.focus({preventScroll:true});
-      anchor.select();
-      return;
-    }
-    select(x);
-    if(e.pointerType==="mouse"){
-      e.preventDefault();
-      x.focus();
-      x.select();
-      dragging=true;
-      body.setPointerCapture(e.pointerId);
-    }
-  };
-  body.onlostpointercapture=()=>dragging=false;
-  body.onpointermove=e=>{
-    if(!dragging || !(e.buttons&1))return;
-    const x=document.elementFromPoint(e.clientX,e.clientY)?.closest("td")?.querySelector("input");
-    if(inputs.includes(x)&&x!==end)select(anchor,x);
-  };
-  body.onkeydown=e=>{
-    if(e.key==="Escape"){setMode(false);select(e.target);return}
-    if(!e.shiftKey || !end || !e.key.startsWith("Arrow"))return;
-    e.preventDefault();
-    const delta={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
-    const list=inputs.filter(x=>/Up|Down/.test(e.key)?col(x)===col(end):row(x)===row(end));
-    const next=list[list.indexOf(end)+delta];
-    if(next){select(anchor,next);next.scrollIntoView({block:"nearest",inline:"nearest"})}
-  };
-  body.oncopy=e=>{
-    if(!inputs.includes(e.target))return;
-    e.preventDefault();
-    e.clipboardData.setData("text/plain",e.target.value);
-  };
-  body.onpaste=e=>{
-    if(!inputs.includes(e.target))return;
-    e.preventDefault();
-    pasteValue(e.clipboardData.getData("text/plain").trim(),selected.includes(e.target)?selected:[e.target]);
-  };
-  $("#pasteRange").onclick=async()=>{
-    const targets=selected;
-    let text;
-    try {text=await navigator.clipboard.readText()}
-    catch {status.textContent="Allow clipboard access or use the Paste command.";return}
-    if(table.isConnected && targets===selected)pasteValue(text.trim(),targets);
-  };
-  function pasteValue(text,targets){
-    const value=text.replaceAll(",","");
-    if(!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text) ||
-       !Number.isFinite(+value) || targets.some(x=>x.step==="1"&&!Number.isInteger(+value))){
-      status.textContent="Paste one nonnegative number valid for every selected cell.";
-      return;
-    }
-    const changes={};
-    for(const x of targets){
-      x.value=String(+value);
-      commitEstimate(x,changes);
-    }
     save(changes,false);
-    updateEstimates();
-    status.textContent="Pasted into "+targets.length+(targets.length===1?" cell":" cells");
-  };
+  }
+  updateEstimates();
 }
 function ringSegments(a, goal) {
   const scale = Math.max(goal || 0, a.active, 1);
@@ -2182,6 +2097,7 @@ document.addEventListener("keydown", event => {
   const step = event.key === "ArrowDown" ? 1 : -1;
   options[index < 0 ? (step > 0 ? 0 : options.length-1) : (index+step+options.length)%options.length].focus();
 });
+
 </script>
   <script>const kinds = ["Weightlifting", "Walking", "Basketball", "Other", "NEAT"];
 const marks = ["dumbbell", "footprints", "ball", "activity", "flame"];
@@ -2934,7 +2850,26 @@ function addSavedWorkout(id) {
   const k = "day:"+key(date), entry = state[k] || {};
   save({[k]:{...entry, extras:[...extras(entry),{id:uid(),workout,actual:null}]}});
 }
-async function removeAdded(i, extraId = null) {
+function saveDailyAmount(form,i,extraId) {
+  const panel=form.closest(".workoutPanel");
+  const trigger=panel.previousElementSibling.querySelector(".dayWorkout");
+  const amount=form.elements.amount.valueAsNumber;
+  toggleWorkout(trigger);
+  completeWorkout(i,true,amount,extraId);
+  document.querySelector(`[aria-controls="${panel.id}"]`)?.focus({preventScroll:true});
+}
+async function removeDailyWorkout(i, extraId = null) {
+  if(extraId==null && !state[additionKey(i,date)]){
+    const day=key(date), k="day:"+day, workout=dailyWorkout(i,date);
+    if(!workout)return;
+    const message=`Remove ${workout.label} from ${day} only? Any calories logged for this session will be removed. Your weekly schedule will stay the same.`;
+    if(!await askFi("Remove workout?",message,"Remove",true)) return;
+    const entry={...state[k],["skipped"+i]:workout.id};
+    delete entry[fields[i]];
+    delete entry["done"+i];
+    save({[k]:entry});
+    return;
+  }
   if (extraId != null) {
     const k = "day:" + key(date);
     if (await askFi("Remove workout?", "Only this extra workout will be removed from " + key(date) + ".", "Remove", true)) {
@@ -2990,6 +2925,69 @@ function askFi(title, message, action, danger = false, subject = "") {
     document.body.append(box);
     box.showModal();
   });
+}
+
+let restAudio, restInterval, restEnd=0;
+function chooseRest(button){
+  const name=button.closest("form").getAttribute("aria-label");
+  popup("Rest Timer",`<p>${esc(name)}</p>
+    ${restEnd?"<p>Choosing a duration will restart your timer.</p>":""}
+    <div class=restChoices>${[1,2,3,4,5].map(n=>`<button type=button onclick="startRest(${n})">${n} min</button>`).join("")}</div>`);
+}
+function startRest(minutes){
+  modal.close();
+  stopRest();
+  restEnd=Date.now()+minutes*60000;
+  const pill=document.createElement("div");
+  pill.id="restPill";
+  pill.innerHTML=`${icon("timer")}<span>Rest</span><b role=timer></b><button aria-label="Cancel rest timer" onclick="stopRest()">${icon("x")}</button>`;
+  document.body.append(pill);
+  // Unlock audio during the duration tap on iOS.
+  try{
+    restAudio ??= new (window.AudioContext || window.webkitAudioContext)();
+    restAudio.resume().catch(()=>{});
+    const silent=restAudio.createBufferSource();
+    silent.buffer=restAudio.createBuffer(1,1,restAudio.sampleRate);
+    silent.connect(restAudio.destination);
+    silent.start();
+  }catch{}
+  tickRest();
+  restInterval=setInterval(tickRest,250);
+}
+function stopRest(){
+  clearInterval(restInterval);
+  restEnd=0;
+  document.getElementById("restPill")?.remove();
+}
+function tickRest(){
+  if(!restEnd)return;
+  const seconds=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
+  const pill=document.getElementById("restPill");
+  const text=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+  const clock=pill.querySelector("b");
+  if(clock.textContent!==text)clock.textContent=text;
+  if(seconds)return;
+  clearInterval(restInterval);
+  restEnd=0;
+  pill.innerHTML=`${icon("check")}<b role=status>Rest complete</b>`;
+  setTimeout(()=>pill.remove(),5000);
+  if(restAudio)restAudio.resume().then(()=>soundGong(restAudio)).catch(()=>{});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickRest()});
+function soundGong(ctx){
+  // Inharmonic partials with a soft attack and a long metallic decay.
+  const now=ctx.currentTime;
+  for(const [hz,volume,duration] of [[171,.22,4],[273,.19,3.6],[276,.12,3.4],[423,.14,2.7],[612,.09,2],[891,.06,1.6],[1385,.04,.8],[2113,.025,.4]]){
+    const tone=ctx.createOscillator(), gain=ctx.createGain();
+    tone.frequency.setValueAtTime(hz*1.035,now);
+    tone.frequency.exponentialRampToValueAtTime(hz,now+.25);
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(volume,now+(hz>600?.006:.045));
+    gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start(now);
+    tone.stop(now+duration);
+  }
 }
 </script>
 </html>
