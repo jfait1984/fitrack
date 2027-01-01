@@ -1388,7 +1388,10 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .exerciseFooter .clipSlot:empty {display:none}
 .exerciseFooter .formClip {width:240px;max-width:100%;margin:0}
 .exerciseFooter .watchClip span {padding:8px 12px}
-.exerciseFooter button {margin:0 0 0 auto}
+.workoutActions {width:100%;display:flex;gap:10px;justify-content:flex-start}
+.workoutActions button {margin:0}
+#movements + button {display:flex;margin:24px auto 36px}
+@media(max-width:380px){.workoutActions button {padding-inline:9px}}
 </style>
   <script>
     function setTheme(mode) {
@@ -2155,7 +2158,7 @@ function buildView() {
      : ""
  }
  ${type===0?"":field("note", "Notes (optional)", w.note)}
- <button class=primary>Save workout</button> <button type=button onclick="chooseKind(null)">Cancel</button>
+ ${workoutActions()}
  </form>`
  }</section></div>
  <div><section><div class="head flex"><h3>Saved workouts</h3><small>${saved.length}</small></div>
@@ -2191,6 +2194,9 @@ async function chooseKind(i, id = 0) {
   buildView();
   scrollTo(0, 0);
 }
+function workoutActions(){
+  return `<div class=workoutActions><button class=primary type=submit>Save workout</button><button type=button onclick="chooseKind(null)">Cancel</button></div>`;
+}
 function addMovement(e = {}) {
   const el = document.createElement("fieldset");
   el.dataset.id = e.id || uid();
@@ -2199,7 +2205,7 @@ function addMovement(e = {}) {
  <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
  <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
  ${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<div class=exerciseFooter><div class=clipSlot>${videoEmbed(e.video)}</div>
- <button class=primary type=submit>Save workout</button></div>`;
+ ${workoutActions()}</div>`;
   $("#movements").append(el);
 }
 async function saveWorkout(ev) {
