@@ -1380,6 +1380,7 @@ section.rates {overflow:visible}
 #restPill button {border:0;background:#0002;color:inherit;border-radius:50%;width:40px;height:40px;padding:0;justify-content:center}
 #restPill:has([role=status]) {padding-right:18px;pointer-events:none}
 @media(min-width:1024px){#restPill {left:calc(50% + 116px)}}
+dialog h3[autofocus]:focus {outline:none}
 </style>
   <script>
     function setTheme(mode) {
@@ -2502,8 +2503,8 @@ document.addEventListener("input",event=>{
   <script>const field = (name, label, v = "", type = "text", extra = "") =>
   `<label>${label}<input name="${name}" type="${type}" value="${esc(v)}" ${type === "number" ? "required min=0 step=any" : ""} ${extra}></label>`;
 const number = (k, t, v) => field(k, t, v, "number");
-function popup(t, body, fn) {
-  modal.innerHTML = `<div class=flex><h3>${esc(t)}</h3><button aria-label="Close" onclick="modal.close()">${icon("x")}</button></div><form method="post" autocomplete="on">${body}<p id=notice role=status></p></form>`;
+function popup(t, body, fn, focusTitle=false) {
+  modal.innerHTML = `<div class=flex><h3${focusTitle ? ' tabindex="-1" autofocus' : ""}>${esc(t)}</h3><button aria-label="Close" onclick="modal.close()">${icon("x")}</button></div><form method="post" autocomplete="on">${body}<p id=notice role=status></p></form>`;
   modal.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -2932,7 +2933,7 @@ function chooseRest(button){
   const name=button.closest("form").getAttribute("aria-label");
   popup("Rest Timer",`<p>${esc(name)}</p>
     ${restEnd?"<p>Choosing a duration will restart your timer.</p>":""}
-    <div class=restChoices>${[1,2,3,4,5].map(n=>`<button type=button onclick="startRest(${n})">${n} min</button>`).join("")}</div>`);
+    <div class=restChoices>${[1,2,3,4,5].map(n=>`<button type=button onclick="startRest(${n})">${n} min</button>`).join("")}</div>`,undefined,true);
 }
 function startRest(minutes){
   modal.close();
