@@ -1381,6 +1381,7 @@ section.rates {overflow:visible}
 #restPill:has([role=status]) {padding-right:18px;pointer-events:none}
 @media(min-width:1024px){#restPill {left:calc(50% + 116px)}}
 dialog h3[autofocus]:focus {outline:none}
+.restorePlan {margin:18px auto 0;font-size:14px;color:var(--secondary)}
 </style>
   <script>
     function setTheme(mode) {
@@ -1646,7 +1647,7 @@ function summary(dt) {
     es = list(d, dt);
   const sessions = kinds.map((_,i)=>dailyWorkout(i,dt) ? (a[fields[i]] > 0 || !!a["done"+i]) : null)
     .filter(done=>done!==null).concat(extras(a).map(x=>x.actual!=null));
-  const plan = dailyPlan(dt);
+  const plan = dailyPlan(dt,a);
   return [
     es.length
       ? title(dt)
@@ -1766,6 +1767,7 @@ ${
 }
 </section>
 ${workoutDropdown()}
+<button class="restorePlan" type="button" onclick="restorePlannedDefaults()">Restore Planned Defaults</button>
 ${
   historic(date).length
     ? `<section><div class=head><h3>Previous logs</h3></div>${historic(date)
@@ -1852,13 +1854,14 @@ function newLiftForm(id) {
       <button class=primary>Save exercise</button>
     </form></details>`;
 }
-// Use planned amounts, including the saved snapshot for completed sessions.
-function dailyPlan(dt) {
-  const costs = fields.map(()=>0);
-  let miles=0, minutes=0;
-  const sessions = fields.map((_,i)=>dailyWorkout(i,dt))
-    .concat(extras(state["day:"+key(dt)]).map(x=>x.workout));
-  for(const w of sessions){
+// Recorded amounts replace the plan only for completed sessions on this date.
+function dailyPlan(dt,actual=energy(dt)) {
+  const costs=actual.calories.slice();
+  let miles=actual.totals[1], minutes=actual.totals[2];
+  const remaining=fields.map((field,i)=>
+    actual[field]>0 || actual["done"+i] ? null : dailyWorkout(i,dt)
+  ).concat(extras(actual).filter(x=>x.actual==null).map(x=>x.workout));
+  for(const w of remaining){
     if(!w) continue;
     costs[w.type]+=Number(workoutCost(w));
     if(w.type===1) miles+=Number(w.miles || 0);
@@ -1869,7 +1872,7 @@ function dailyPlan(dt) {
     active:costs.reduce((sum,n)=>sum+n,0)};
 }
 function dailyEnergy(a) {
-  const plan = dailyPlan(date);
+  const plan = dailyPlan(date,a);
   const goal = plan.active;
   const targets = [plan.lift,plan.walk,plan.court,plan.neat,plan.other];
   const values = [0,1,2,4,3].map(i=>a.calories[i]);
@@ -2013,16 +2016,16 @@ function currentMotion(a, goal) {
     ringMotion.total === a.active ? ringMotion : null;
 }
 
-function animateEnergy(before) {
+function animateEnergy(before,previousGoal) {
   const goal = dailyPlan(date).active, after = energy(date);
-  const prior = currentMotion(before, goal);
+  const prior = currentMotion(before, previousGoal);
   ringMotion = null;
   if (!$(".ring") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const from = prior?.angles || ringSegments(before, goal);
+  const from = prior?.angles || ringSegments(before, previousGoal);
   const to = ringSegments(after, goal);
   const motion = ringMotion = {
     day: key(date), goal, total: after.active, angles: from,
-    celebrate: goal > 0 && after.active >= goal && (before.active < goal || prior?.celebrate)
+    celebrate: goal > 0 && after.active >= goal && (before.active < previousGoal || prior?.celebrate)
   };
   const start = performance.now();
   function frame(now) {
@@ -2592,6 +2595,7 @@ function cache() {
 }
 function save(changes, redraw = true) {
   const before = changes["day:" + key(date)] && energy(date);
+  const previousGoal = before && dailyPlan(date,before).active;
   Object.assign(state, changes);
   for (let n = -7; n <= 14; n++) {
     let dt = add(new Date(), n),
@@ -2603,7 +2607,7 @@ function save(changes, redraw = true) {
   cache();
   modal.close();
   if (redraw) render();
-  if (before && before.active !== energy(date).active) animateEnergy(before);
+  if (before && before.active !== energy(date).active) animateEnergy(before,previousGoal);
   sync();
 }
 function statusLabel(s) {
@@ -2989,6 +2993,23 @@ function soundGong(ctx){
     tone.start(now);
     tone.stop(now+duration);
   }
+}
+
+async function restorePlannedDefaults(){
+  const day=key(date), k="day:"+day;
+  const message=`Reset ${date.toLocaleDateString("en-US",{dateStyle:"full"})} to the Workout Builder schedule? This clears completed workouts, edited amounts, extra workouts and skips for this date only.`;
+  if(!await askFi("Restore Planned Defaults?",message,"Restore",true))return;
+  const entry={...state[k]}, changes={[k]:entry};
+  delete entry.extras;
+  delete entry.extraWalks;
+  fields.forEach((field,i)=>{
+    delete entry[field];
+    delete entry["done"+i];
+    delete entry["skipped"+i];
+    const added="added:"+day+":"+i;
+    if(state[added])changes[added]=false;
+  });
+  save(changes);
 }
 </script>
 </html>
