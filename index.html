@@ -1362,17 +1362,17 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .loadValues {grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1cqw,8px);align-items:start}
 .loadValues .weightSlot {min-width:0;display:grid;gap:5px}
 .weightSlot label {white-space:nowrap;font-size:clamp(11px,3.5cqw,13px)}
-.weightSlot button {display:block;min-width:0;width:100%;height:34px;padding:0;margin:0;font-size:clamp(11px,3.4cqw,13px);background:transparent;border:1px solid var(--line);color:var(--secondary)}
-.weightSlot button[disabled] {opacity:.42;cursor:default}
-.weightSlot button[aria-pressed=true] {color:var(--c0);border-color:var(--c0);background:var(--tint)}
-.weightSlot button:last-child[aria-pressed=true] {color:var(--success);border-color:currentColor;background:var(--positive)}
-.weightSlot:has(button:last-child[aria-pressed=true]) input {border-color:var(--success)}
-@media(max-width:380px){.loadValues .weightSlot :is(label,button){font-size:10px}}
+@media(max-width:380px){.loadValues .weightSlot label{font-size:10px}}
 .weightSlot label {position:relative}
 .loadValues .weightSlot input[name] {height:51px;padding-bottom:15px;line-height:normal}
 .lbUnit {position:absolute;bottom:4px;left:0;right:0;font-size:11px;line-height:14px;color:var(--secondary);pointer-events:none}
 .activeLoad .lbUnit {color:var(--onAccent)}
 .liftThumb.findForm {font-size:10px;font-weight:600;color:var(--c0);align-content:center;gap:3px;text-decoration:none}
+.loadValues .weightSlot {align-content:start}
+.weightSlot button[hidden] {display:none}
+.weightSlot button:not([hidden]) {width:100%;min-width:0;height:36px;margin:0;padding:0;font-size:clamp(10px,3.3cqw,13px);background:transparent;color:var(--secondary);border:1px solid var(--line)}
+.weightSlot button:disabled {opacity:.45;cursor:default}
+.weightSlot button[aria-pressed=true] {background:var(--tint);color:var(--c0);border-color:currentColor}
 </style>
   <script>
     function setTheme(mode) {
@@ -1670,7 +1670,7 @@ function closeMenu() {
 }
 function resizeMenu() {
   drawer.close();
-  if (desktop.matches) drawer.show();
+  if (desktop.matches) drawer.open = true; // Persistent sidebar should not take focus on load.
 }
 drawer.onclose = () => burger.setAttribute("aria-expanded", "false");
 drawer.onclick = (e) => {
@@ -2358,24 +2358,24 @@ function loadHistory(e) {
   return [...weightList(e.ladder).filter(n=>n<+current),+current];
 }
 function loadChart(e) {
-  const {weightSlots,currentSlot,nextSlot}=slotState(e);
-  const values=weightSlots.map(v=>v==="" || v==null || !Number.isFinite(+v)?null:+v);
+  const {weightSlots,currentSlot}=slotState(e);
+  const values=weightSlots.map(v=>v==="" || v==null || !Number.isFinite(+v)?null:roundLoad(v));
   const filled=values.filter(v=>v!==null);
   const lo=Math.min(...filled), hi=Math.max(...filled);
   const x=i=>(10+i*20)+"%";
   const y=v=>hi===lo?57:86-58*(v-lo)/(hi-lo);
-  const role=i=>i===currentSlot?"Current":i===nextSlot?"Next":"";
+  const role=i=>i===currentSlot?"Current":"";
   const desc=values.map((v,i)=>`Weight ${i+1} ${role(i)} ${v===null?"empty":v+" lb"}`).join(", ");
   return `<svg role="img" aria-label="${desc}" text-anchor="middle" font-size="12">
     ${[28,57,86].map(h=>`<line x1="5%" x2="95%" y1="${h}" y2="${h}" stroke="var(--line)"/>`).join("")}
     ${values.map((v,i)=>`<line x1="${x(i)}" x2="${x(i)}" y1="26" y2="96" stroke="var(--line)" stroke-dasharray="3 3"/>`).join("")}
-    ${values.map((v,i)=>!i||v===null||values[i-1]===null?"":`<line x1="${x(i-1)}" x2="${x(i)}" y1="${y(values[i-1])}" y2="${y(v)}" stroke="currentColor" stroke-width="2" ${i>currentSlot||i===nextSlot||i-1===nextSlot?'stroke-dasharray="4 4"':""}/>`).join("")}
+    ${values.map((v,i)=>!i||v===null||values[i-1]===null?"":`<line x1="${x(i-1)}" x2="${x(i)}" y1="${y(values[i-1])}" y2="${y(v)}" stroke="currentColor" stroke-width="2"/>`).join("")}
     ${values.map((v,i)=>{
-      const color=i===nextSlot?"var(--success)":i===currentSlot?"var(--c0)":"var(--ink)";
+      const color=i===currentSlot?"var(--c0)":"var(--ink)";
       return `<g fill="${color}" font-weight="${role(i)?750:500}">
         <text x="${x(i)}" y="111" fill="${role(i)?color:'var(--secondary)'}">${role(i)||"W"+(i+1)}</text>
         ${v===null?`<text x="${x(i)}" y="61">—</text>`:`
-        <circle cx="${x(i)}" cy="${y(v)}" r="${role(i)?5:3.5}" stroke="${color}" stroke-width="2" fill="${i===nextSlot?'var(--panel)':color}"/>
+        <circle cx="${x(i)}" cy="${y(v)}" r="${role(i)?5:3.5}" stroke="${color}" stroke-width="2" fill="${color}"/>
         <text x="${x(i)}" y="${y(v)-11}" font-size="${String(v).length>4?11:12}">${v} lb</text>`}
       </g>`;
     }).join("")}
@@ -2386,7 +2386,7 @@ function slotState(e){
   const history=loadHistory(e), current=currentLoad(e), target=targetLoad(e);
   const reserve=target===""?0:1;
   const weights=history.slice(-(5-reserve));
-  const currentSlot=Math.max(0,weights.length-1);
+  const currentSlot=current===""?-1:Math.max(0,weights.length-1);
   if(!weights.length) weights.push(current);
   const nextSlot=reserve?weights.push(target)-1:-1;
   for(const n of weightList(e.ladder)){
@@ -2395,88 +2395,71 @@ function slotState(e){
   return {weightSlots:Array.from({length:5},(_,i)=>weights[i]??""),currentSlot,nextSlot,
     earlierLoads:history.slice(0,Math.max(0,history.length-(5-reserve)))};
 }
+const loadFormat=new Intl.NumberFormat("en-US",{useGrouping:false,maximumFractionDigits:2});
 function roundLoad(value){
-  return value % 1 === 0.5 ? value : Math.ceil(value/2.5)*2.5;
+  return Number(loadFormat.format(value));
 }
 function commitLoad(input){
   if(input.value!=="" && input.validity.valid) input.value=String(roundLoad(input.valueAsNumber));
 }
 function readSlots(root){
   const grid=root.querySelector(".loadValues");
-  const weightSlots=Array.from(grid.querySelectorAll("input"),x=>x.value===""?"":x.value===x.defaultValue?+x.value:roundLoad(+x.value));
+  const weightSlots=Array.from(grid.querySelectorAll("input"),x=>x.value===""?"":roundLoad(+x.value));
   const currentSlot=+grid.dataset.current;
-  let nextSlot=+grid.dataset.next;
-  if(weightSlots[nextSlot]==="") nextSlot=-1;
-  const currentWeight=String(weightSlots[currentSlot]);
+  const currentWeight=String(weightSlots[currentSlot] ?? "");
   const earlierLoads=JSON.parse(grid.dataset.earlier);
-  const loadHistory=earlierLoads.concat(weightSlots.slice(0,currentSlot+1).filter((v,i)=>v!=="" && i!==nextSlot));
-  return {weightSlots,currentSlot,nextSlot,currentWeight,earlierLoads,loadHistory,
-    weight:nextSlot<0?currentWeight:weightSlots[nextSlot]+"*",ladder:weightSlots.filter(v=>v!=="").join(",")};
+  const filled=weightSlots.filter(v=>v!=="");
+  return {weightSlots,currentSlot,nextSlot:-1,currentWeight,earlierLoads,loadHistory:earlierLoads.concat(filled),
+    weight:currentWeight,ladder:filled.join(",")};
+}
+function toggleCurrent(button,i){
+  const grid=button.closest(".loadValues");
+  const owner=grid.closest("fieldset,form");
+  const input=button.closest(".weightSlot").querySelector("input");
+  grid.dataset.current=+grid.dataset.current===i?-1:i;
+  if(owner.matches(".inlineLift")) updateLift(owner,input);
+  else {
+    if(owner.matches("fieldset")) dirty=true;
+    refreshLoads(owner,readSlots(owner));
+  }
 }
 function weightGuide(e){
-  const {weightSlots,currentSlot,nextSlot,earlierLoads}=slotState(e);
+  const {weightSlots,currentSlot,earlierLoads}=slotState(e);
   return `<div class=liftProgress>
     <div class=loadPlot>${loadChart(e)}</div>
-    <div class=loadValues data-current="${currentSlot}" data-next="${nextSlot}" data-earlier="${esc(JSON.stringify(earlierLoads))}">
+    <div class=loadValues data-current="${currentSlot}" data-earlier="${esc(JSON.stringify(earlierLoads))}">
     ${weightSlots.map((v,i)=>`<div class="weightSlot ${i===currentSlot?"activeLoad":""}">
-      <label>Weight ${i+1}<input onchange="commitLoad(this)" onkeydown="weightKey(event,this)" type=number name="weight${i+1}" aria-label="Weight ${i+1} in pounds" value="${esc(v)}" placeholder="—" min=0 step=any inputmode=decimal ${i===currentSlot?"required":""}><span class=lbUnit>lbs</span></label>
-      ${["Current","Next"].map((role,j)=>`<button type=button aria-label="${role} weight ${i+1}" aria-pressed="${i===(j?nextSlot:currentSlot)}" ${v===""||j&&i===currentSlot?"disabled":""} onclick="markSlot(this,${i},${j})">${role}</button>`).join("")}
+      <label>Weight ${i+1}<input onchange="commitLoad(this)" type=number name="weight${i+1}" aria-label="Weight ${i+1} in pounds" value="${v===""?"":roundLoad(v)}" placeholder="—" min=0 step=any inputmode=decimal ${i===currentSlot?"required":""}><span class=lbUnit>lbs</span></label>
+      <button type="button" aria-label="Current weight ${i+1}" aria-pressed="${i===currentSlot}" ${currentSlot>=0 && i!==currentSlot?"hidden":""} ${v===""?"disabled":""} onclick="toggleCurrent(this,${i})">Current</button>
     </div>`).join("")}</div></div>`;
 }
 function refreshLoads(root,e){
   const grid=root.querySelector(".loadValues");
   grid.dataset.current=e.currentSlot;
-  grid.dataset.next=e.nextSlot;
+
   grid.querySelectorAll(".weightSlot").forEach((box,i)=>{
     const input=box.querySelector("input");
     if(input!==document.activeElement) input.value=e.weightSlots[i];
     const active=i===e.currentSlot;
     box.classList.toggle("activeLoad",active);
     input.required=active;
-    box.querySelectorAll("button[aria-pressed]").forEach((button,j)=>{
-      button.disabled=input.value==="" || !input.validity.valid || (j===1 && active);
-      button.setAttribute("aria-pressed",String(i===(j?e.nextSlot:e.currentSlot)));
-    });
+    const button=box.querySelector("button");
+    button.hidden=e.currentSlot>=0 && !active;
+    button.disabled=input.value==="" || !input.validity.valid;
+    button.setAttribute("aria-pressed",String(active));
   });
   root.querySelector(".loadPlot").innerHTML=loadChart(e);
-}
-function markSlot(button,i,next){
-  const root=button.closest("fieldset,form"),grid=button.closest(".loadValues");
-  if(next) grid.dataset.next=+grid.dataset.next===i?-1:i;
-  else {
-    grid.dataset.current=i;
-    if(+grid.dataset.next===i)grid.dataset.next=-1;
-  }
-  if(root.matches(".inlineLift")) updateLift(root,button.closest(".weightSlot").querySelector("input"));
-  else {
-    if(root.matches("fieldset"))dirty=true;
-    refreshLoads(root,readSlots(root));
-  }
 }
 document.addEventListener("input",event=>{
   const input=event.target;
   const root=input.closest("fieldset,.newLift form");
   if(input.closest(".loadValues")){
-    const box=input.closest(".weightSlot");
-    box.querySelectorAll("button[aria-pressed]").forEach((b,j)=>b.disabled=!input.value||!input.validity.valid||(j===1&&input.required));
-    if(root && input.validity.valid)refreshLoads(root,readSlots(root));
+    const owner=input.closest("fieldset,form");
+    refreshLoads(owner,readSlots(owner));
   }
   if(input.name==="video" && root) root.dataset.videoEdited="yes";
   if(input.name==="video") input.closest("fieldset,form").querySelector(".clipSlot").innerHTML=videoEmbed(input.value);
 });
-
-function stepLoad(input,direction){
-  const before=input.valueAsNumber;
-  if(direction<0 && !(before>0))return;
-  input.value=String(Math.max(0,roundLoad(before||0)+direction*2.5));
-  input.dispatchEvent(new Event("input",{bubbles:true}));
-  input.dispatchEvent(new Event("change",{bubbles:true}));
-}
-function weightKey(event,input){
-  if(!["ArrowUp","ArrowDown"].includes(event.key))return;
-  event.preventDefault();
-  stepLoad(input,event.key==="ArrowUp"?1:-1);
-}
 </script>
   <script>const field = (name, label, v = "", type = "text", extra = "") =>
   `<label>${label}<input name="${name}" type="${type}" value="${esc(v)}" ${type === "number" ? "required min=0 step=any" : ""} ${extra}></label>`;
