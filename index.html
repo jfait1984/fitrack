@@ -823,7 +823,7 @@ dialog h3 {
     height: 18px;
   }
 }
-.builder {
+.builder, h1 + .estimates {
   margin-top: 22px;
 }
 #typeMenu {
@@ -1387,6 +1387,9 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 #movements + button {display:flex;margin:24px auto 36px}
 @media(max-width:380px){.workoutActions button {padding-inline:9px}}
 .heading p {margin:6px 0 0;color:var(--secondary);font-size:17px;font-weight:500}
+.rangeTools {margin-top:12px;flex-wrap:wrap}
+.rangeTools button {font-size:13px;padding:8px 12px}
+.rangeTools button[aria-pressed=true],.estimates input.rangeCell {background:var(--tint);border-color:var(--c0);box-shadow:inset 0 0 0 1px var(--c0)}
 </style>
   <script>
     function setTheme(mode) {
@@ -1729,6 +1732,7 @@ function render() {
   if (tab === 5) return buildView();
   if (tab === 3) {
     main.innerHTML = pageHeading + budget();
+    enableEstimateRanges();
     updateEstimates();
     return;
   }
@@ -1921,6 +1925,7 @@ function budget() {
 
   return `<section class="pad estimates"><div class="flex head"><h3>Total daily calorie burn</h3><small>cal / day</small></div>
   <div class="flex tabs">${phases.map((p,i)=>`<button onclick="phase=${i};render()" aria-pressed="${i===phase}" class="${i===phase?'chosen':''}">${p}</button>`).join("")}</div>
+  <div class="flex rangeTools"><button type=button id=rangeMode aria-pressed=false>Select range</button><button type=button id=pasteRange hidden>Paste</button><small id=rangeStatus role=status></small></div>
   <div class=estimateScroll><table oninput="updateEstimates()" onchange="commitEstimate(event.target)" onkeydown="if(event.key==='Enter')event.target.blur()">
   <thead><tr><th>📅<br>Day</th>${energyColumns.map(([,emoji,label,unit])=>`<th scope=col>${emoji}<br>${label}<br>${unit}</th>`).join("")}</tr></thead>
   <tbody>${days.map(estimateRow).join("")}</tbody>
@@ -1961,7 +1966,7 @@ function updateEstimates() {
       ? +(n/7).toFixed(2) : (name==="net"?signed:fmt)(Math.round(n/7));
   });
 }
-function commitEstimate(input) {
+function commitEstimate(input,batch) {
   const d=+input.closest("tr").dataset.day, k=input.dataset.col;
   const prefix=`estimate:${phase}:${d}:`;
   if (!input.validity.valid) input.value=activityPlan(phase,d)[energyColumns.find(c=>c[4]===k)[0]];
@@ -1969,9 +1974,105 @@ function commitEstimate(input) {
     input.defaultValue=input.value;
     const changes={[prefix+k]:input.valueAsNumber};
     if ((isNaN(+k) && typeof state[prefix+"0"]==="number") || (k==="0" && input.valueAsNumber===activityPlan(phase,d).sum)) changes[prefix+"0"]=false;
-    save(changes,false);
+    if(batch) Object.assign(batch,changes);
+    else save(changes,false);
   }
-  updateEstimates();
+  if(!batch) updateEstimates();
+}
+function enableEstimateRanges(){
+  const table=$(".estimates table"), body=table.tBodies[0];
+  const inputs=[...body.querySelectorAll("input")];
+  const mode=$("#rangeMode"), status=$("#rangeStatus");
+  let anchor, end, selected=[], dragging=false, touchMode=false;
+  const row=x=>x.closest("tr").sectionRowIndex, col=x=>x.closest("td").cellIndex;
+  function select(first,last=first){
+    anchor=first;
+    end=last;
+    selected=first?inputs.filter(x=>(row(x)-row(first))*(row(x)-row(last))<=0 &&
+      (col(x)-col(first))*(col(x)-col(last))<=0):[];
+    for(const x of inputs)x.classList.toggle("rangeCell",selected.includes(x));
+    $("#pasteRange").hidden=selected.length<2 || !navigator.clipboard?.readText;
+    status.textContent=selected.length>1?selected.length+" cells selected":touchMode?
+      (first?"Tap the last cell.":"Tap the first cell."):"";
+  }
+  function setMode(on){
+    touchMode=on;
+    mode.setAttribute("aria-pressed",String(on));
+    mode.textContent=on?"Cancel selection":"Select range";
+  }
+  mode.onclick=()=>{setMode(!touchMode);select()};
+  body.onfocusin=e=>{
+    if(inputs.includes(e.target)&&e.target!==anchor)select(e.target);
+  };
+  body.onpointerdown=e=>{
+    const x=e.target.closest("td")?.querySelector("input");
+    if(!x || e.button!==0)return;
+    if(touchMode || (anchor && e.shiftKey)){
+      e.preventDefault();
+      if(!anchor){select(x);return}
+      setMode(false);
+      select(anchor,x);
+      anchor.focus({preventScroll:true});
+      anchor.select();
+      return;
+    }
+    select(x);
+    if(e.pointerType==="mouse"){
+      e.preventDefault();
+      x.focus();
+      x.select();
+      dragging=true;
+      body.setPointerCapture(e.pointerId);
+    }
+  };
+  body.onlostpointercapture=()=>dragging=false;
+  body.onpointermove=e=>{
+    if(!dragging || !(e.buttons&1))return;
+    const x=document.elementFromPoint(e.clientX,e.clientY)?.closest("td")?.querySelector("input");
+    if(inputs.includes(x)&&x!==end)select(anchor,x);
+  };
+  body.onkeydown=e=>{
+    if(e.key==="Escape"){setMode(false);select(e.target);return}
+    if(!e.shiftKey || !end || !e.key.startsWith("Arrow"))return;
+    e.preventDefault();
+    const delta={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
+    const list=inputs.filter(x=>/Up|Down/.test(e.key)?col(x)===col(end):row(x)===row(end));
+    const next=list[list.indexOf(end)+delta];
+    if(next){select(anchor,next);next.scrollIntoView({block:"nearest",inline:"nearest"})}
+  };
+  body.oncopy=e=>{
+    if(!inputs.includes(e.target))return;
+    e.preventDefault();
+    e.clipboardData.setData("text/plain",e.target.value);
+  };
+  body.onpaste=e=>{
+    if(!inputs.includes(e.target))return;
+    e.preventDefault();
+    pasteValue(e.clipboardData.getData("text/plain").trim(),selected.includes(e.target)?selected:[e.target]);
+  };
+  $("#pasteRange").onclick=async()=>{
+    const targets=selected;
+    let text;
+    try {text=await navigator.clipboard.readText()}
+    catch {status.textContent="Allow clipboard access or use the Paste command.";return}
+    if(table.isConnected && targets===selected)pasteValue(text.trim(),targets);
+  };
+  function pasteValue(text,targets){
+    const value=text.replaceAll(",","");
+    if(!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text) ||
+       !Number.isFinite(+value) || targets.some(x=>x.step==="1"&&!Number.isInteger(+value))){
+      status.textContent="Paste one nonnegative number valid for every selected cell.";
+      return;
+    }
+    const changes={};
+    for(const x of targets){
+      x.value=String(+value);
+      commitEstimate(x,changes);
+    }
+    save(changes,false);
+    updateEstimates();
+    status.textContent="Pasted into "+targets.length+(targets.length===1?" cell":" cells");
+  };
 }
 function ringSegments(a, goal) {
   const scale = Math.max(goal || 0, a.active, 1);
