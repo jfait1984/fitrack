@@ -1373,6 +1373,22 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .weightSlot button:not([hidden]) {width:100%;min-width:0;height:36px;margin:0;padding:0;font-size:clamp(10px,3.3cqw,13px);background:transparent;color:var(--secondary);border:1px solid var(--line)}
 .weightSlot button:disabled {opacity:.45;cursor:default}
 .weightSlot button[aria-pressed=true] {background:var(--tint);color:var(--c0);border-color:currentColor}
+#builder .rateRow label {
+  display:grid;
+  grid-template-rows:subgrid;
+  grid-row:1 / 3;
+  margin:0;
+}
+#builder .rateRow p {
+  grid-area:2 / 2;
+  align-self:center;
+  margin:5px 0 0;
+}
+.exerciseFooter {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.exerciseFooter .clipSlot:empty {display:none}
+.exerciseFooter .formClip {width:240px;max-width:100%;margin:0}
+.exerciseFooter .watchClip span {padding:8px 12px}
+.exerciseFooter button {margin:0 0 0 auto}
 </style>
   <script>
     function setTheme(mode) {
@@ -2117,7 +2133,7 @@ function buildView() {
      ? "<p>Select a type to start building your workout.</p>"
      : ` <form id=builder>
  ${field("label", "Workout name", w.label, "text", 'required maxlength=80 placeholder="' + ["Upper body", "Morning walk", "Shooting practice", "Cycling", "Baseline"][type] + '"')}
- <div class=pair>${
+ <div class="pair ${type===1||type===2?"rateRow":""}">${
    [
      num("duration", "Minutes") + num("lift", "Active cal"),
      num("miles", "Apple Watch distance · mi") +
@@ -2138,8 +2154,8 @@ function buildView() {
      ? `<div id=movements></div><button type=button onclick="dirty=true;addMovement()">${icon("plus")} Add exercise</button>`
      : ""
  }
- ${field("note", "Notes (optional)", w.note)}
- <button class=primary>Save workout</button> <button type=button onclick="chooseKind(null)">Clear</button>
+ ${type===0?"":field("note", "Notes (optional)", w.note)}
+ <button class=primary>Save workout</button> <button type=button onclick="chooseKind(null)">Cancel</button>
  </form>`
  }</section></div>
  <div><section><div class="head flex"><h3>Saved workouts</h3><small>${saved.length}</small></div>
@@ -2182,7 +2198,8 @@ function addMovement(e = {}) {
  ${field("exercise", "Name", e.name, "text", "required")}
  <div class=pair>${field("sets", "Sets", e.sets ?? 3, "number", "max=50")}${field("range", "Range", e.range ?? "8-12", "text", "required")}${field("reps", "Reps / seconds", e.reps ?? "8-8-8", "text", "required")}</div>
  <label><input type=checkbox name=optional ${e.optional ? "checked" : ""}> Optional</label>
- ${weightGuide(e)}<details class=progressForm><summary>Form notes &amp; video</summary>${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<p>* Try next time · &lt; Hold · ? Consider replacing</p></details><div class=clipSlot>${videoEmbed(e.video)}</div>`;
+ ${weightGuide(e)}${field("formNote", "Form notes", e.note)}${field("video", "Video URL", e.video, "url", 'pattern="https?://.+"')}<div class=exerciseFooter><div class=clipSlot>${videoEmbed(e.video)}</div>
+ <button class=primary type=submit>Save workout</button></div>`;
   $("#movements").append(el);
 }
 async function saveWorkout(ev) {
@@ -2195,7 +2212,7 @@ async function saveWorkout(ev) {
     id,
     type,
     label: data.get("label").trim(),
-    note: data.get("note"),
+    note: type===0 ? state["workout:"+id]?.note ?? "" : data.get("note"),
   };
   if (type === 4) w.neat = plannedNeat(state["workout:"+id]);
   const fail = (msg) => ($("#feedback").textContent = msg);
