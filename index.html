@@ -1066,7 +1066,7 @@ dialog h3 {
 .estimates th:first-child {width:10%}
 .estimates th:last-child {width:19%}
 .estimates thead th {vertical-align:bottom;line-height:1.4}
-.rateFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.rateFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr));gap:12px}
 @media(max-width:600px){
 .estimates table {min-width:338px}
 .estimates th:last-child {width:17%}
@@ -1356,7 +1356,9 @@ fieldset .liftProgress,.newLift .liftProgress {display:block;margin-block:14px}
 .ring > svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .estimates tfoot td:last-child {background:var(--c0);color:var(--onAccent)}
 section.rates {overflow:visible}
-.neatField {margin:16px 0;font-size:14px;color:var(--muted);line-height:1.6}
+.neatField {margin:16px 0;color:var(--muted);line-height:1.6}
+.rateFields > label, .rateFields > .neatField {display:flex;flex-direction:column;font-size:11px}
+.rateFields > :is(label,.neatField) > span {display:block;line-height:18px}
 .neatPicker summary {margin-top:5px;height:46px;background:var(--field);color:var(--ink);font-size:16px;font-weight:400}
 .neatPicker > div {scroll-margin-bottom:12px;width:100%;max-height:45vh;overflow:auto}
 .neatPicker button {margin:0}
@@ -1444,6 +1446,23 @@ label :is(input,select,textarea,small), .stats span b {
   .estimates .tabs button {font-size:10px;letter-spacing:.04em}
   .estimates .tabs button {padding-inline:9px}
 }
+
+.estimates td.netCell {position:relative;padding:0}
+.netCell[data-band="near"] {background:color-mix(in srgb,#36c98e 18%,var(--panel))}
+.netCell[data-band="moderate"] {background:color-mix(in srgb,#ffca35 21%,var(--panel))}
+.netCell[data-band="far"] {background:color-mix(in srgb,#f45668 23%,var(--panel))}
+.netCell button {
+  position:absolute;inset:0;width:100%;height:100%;background:none;border:none;
+  border-radius:0;padding:0;font:inherit;color:inherit;filter:none
+}
+.netCell button:focus-visible {outline:2px solid var(--c0);outline-offset:-2px}
+.netCell button::after {
+  content:attr(data-tip);position:absolute;right:calc(100% + 6px);top:50%;
+  transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:var(--canvas);
+  padding:8px 10px;border-radius:7px;font-size:12px;pointer-events:none;z-index:2;display:none
+}
+.netCell button:focus::after {display:block}
+@media(hover:hover){.netCell button:hover::after {display:block}}
 </style>
   <script>
     function setTheme(mode) {
@@ -1983,6 +2002,7 @@ const energyColumns = [
 function estimateRow(day,d) {
   const plan=activityPlan(phase,d);
   return `<tr data-day="${d}"><th scope=row>${day}</th>${energyColumns.map(([name,,label,unit,k])=>{
+    if (name==="net") return `<td class="netCell"><button type="button" onclick="this.focus({preventScroll:true})" onkeydown="if(event.key==='Escape')this.blur()"></button></td>`;
     if (!k) return "<td></td>";
     const decimal=name==="miles" || name==="minutes";
     return `<td><input aria-label="${day} ${label} ${unit}" type=number inputmode="${decimal?'decimal':'numeric'}" min=0 step="${decimal?'any':1}" required value="${plan[name]}" data-col="${k}" onfocus="this.select()"></td>`;
@@ -2012,8 +2032,8 @@ function budget() {
   <section class="pad rates"><h3>Global estimates</h3>
   <form onsubmit="saveRates(event)">
     <div class=rateFields>
-    <label>🚶 Walking · cal/mi<input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
-    <label>🏀 Basketball · cal/min<input required type=number min=0.01 step=any inputmode=decimal name=courtRate value="${courtRate()}"></label>
+    <label><span>🚶 Walking · cal/mi</span><input required type=number min=0.01 step=any inputmode=decimal name=walkRate value="${walkRate()}"></label>
+    <label><span>🏀 Basketball · cal/min</span><input required type=number min=0.01 step=any inputmode=decimal name=courtRate value="${courtRate()}"></label>
     <div class=neatField><span id=neatLabel>⚡ NEAT · cal/day</span>
     <details class="phasePicker neatPicker" ontoggle="if(this.open)this.querySelector('div').scrollIntoView({block:'nearest'})">
     <summary aria-labelledby="neatLabel neatValue"><span id=neatValue>${custom?"Custom":levels.find(([,v])=>v===dailyNeat()).join(" · ")}</span>${icon("chevron-right")}</summary>
@@ -2026,6 +2046,7 @@ function budget() {
 }
 function updateEstimates() {
   const table = $(".estimates table"), sums = energyColumns.map(()=>0);
+  const balances=[];
   for (const row of table.tBodies[0].rows) {
     const draft={};
     for(const input of row.querySelectorAll("input")) {
@@ -2037,8 +2058,19 @@ function updateEstimates() {
     energyColumns.forEach(([name,,,,k],i)=>{
       const cell=row.cells[i+1], n=plan[name];
       sums[i]+=n;
-      if(!k) cell.textContent=name==="net"?signed(n):fmt(n);
+      if(name==="net") balances.push({cell,n,day:row.cells[0].textContent});
+      else if(!k) cell.textContent=fmt(n);
     });
+  }
+  // Compare against the same whole-calorie average displayed in the footer.
+  const average=Math.round(sums[energyColumns.findIndex(c=>c[0]==="net")]/days.length);
+  for(const {cell,n,day} of balances){
+    const delta=n-average, distance=Math.abs(delta);
+    cell.dataset.band=distance<=75?"near":distance<=150?"moderate":"far";
+    const button=cell.firstElementChild;
+    button.textContent=signed(n);
+    button.dataset.tip=delta ? distance+" cal "+(delta>0?"above":"below")+" avg" : "At average";
+    button.setAttribute("aria-label",day+" "+signed(n)+" cal, "+button.dataset.tip);
   }
   sums.forEach((n,i)=>{
     const name=energyColumns[i][0];
